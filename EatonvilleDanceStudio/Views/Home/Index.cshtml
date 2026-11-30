@@ -98,10 +98,10 @@
     </div>
 </div>
 
-<!-- Summary: Redesigned 3D Spotlight Feature Cards with Photography -->
+<!-- Summary: 4-Column Spotlight Feature Cards with Photography -->
 <div class="row g-4 mb-5">
     <!-- Card 1: Dance Classes -->
-    <div class="col-md-4">
+    <div class="col-sm-6 col-lg-3">
         <div class="eds-spotlight-card">
             <div class="eds-card-img-wrap">
                 <img src="/images/classes/ballet-5.jpg"
@@ -126,7 +126,7 @@
     </div>
 
     <!-- Card 2: Private Lessons -->
-    <div class="col-md-4">
+    <div class="col-sm-6 col-lg-3">
         <div class="eds-spotlight-card">
             <div class="eds-card-img-wrap">
                 <img src="/images/classes/ballet-9.jpg"
@@ -151,7 +151,7 @@
     </div>
 
     <!-- Card 3: Studio Rentals -->
-    <div class="col-md-4">
+    <div class="col-sm-6 col-lg-3">
         <div class="eds-spotlight-card">
             <div class="eds-card-img-wrap">
                 <img src="https://images.unsplash.com/photo-1574680096145-d05b474e2155?auto=format&fit=crop&w=800&q=80"
@@ -174,6 +174,36 @@
             </div>
         </div>
     </div>
+
+    <!-- Card 4: Public Evening Yoga (fully clickable via stretched-link) -->
+    <div class="col-sm-6 col-lg-3">
+        <div class="eds-spotlight-card position-relative">
+            <div class="eds-card-img-wrap">
+                <img src="https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=800&q=80"
+                     alt="Public Evening Yoga Classes" />
+                <span class="eds-card-tag">Open to Public</span>
+            </div>
+            <div class="p-4 d-flex flex-column flex-grow-1">
+                <h4 class="fw-bold mb-2" style="color: #ff10f0;">
+                    Evening Yoga
+                </h4>
+                <p class="text-light opacity-75 flex-grow-1">
+                    Unwind with community evening yoga. No studio
+                    membership or login required—drop-ins and monthly
+                    passes welcome.
+                </p>
+                <a asp-controller="Yoga" asp-action="Index"
+                   class="btn btn-eds-neon w-100 mt-2 fw-bold
+                          stretched-link">
+                    Schedule &amp; Info
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+    
+
+    
     <!-- Summary: Dedicated Studio Photo Gallery Slideshow below the main hero box
      with captions, prev/next controls, and smooth slide transitions. -->
     <section aria-label="Studio Photo Gallery" class="mb-5">
@@ -410,7 +440,7 @@
             </button>
         </div>
     </section>
-</div>
+
 
 <!-- Summary: Public Family, Grandparent & Community Fundraiser Bulletin -->
 <!-- Summary: Public Family, Grandparent & Community Fundraiser Bulletin -->
