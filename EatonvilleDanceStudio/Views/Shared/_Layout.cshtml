@@ -65,6 +65,7 @@
                 <div class="navbar-collapse collapse d-sm-inline-flex 
                             justify-content-between">
                     <ul class="navbar-nav flex-grow-1">
+                        <!-- Public [AllowAnonymous] Navigation Links -->
                         <li class="nav-item">
                             <a class="nav-link text-neon fw-bold"
                                asp-area=""
@@ -83,18 +84,19 @@
                                asp-controller="Competitions"
                                asp-action="Index">Competitions</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link"
-                               asp-area=""
-                               asp-controller="VideoVault"
-                               asp-action="Index">
-                                Video Vault
-                            </a>
-                        </li>
 
-                        <!-- Dynamic Dashboard & Director Routing -->
+                        <!-- Member-Only Links & Role Dashboards -->
                         @if (SignInManager.IsSignedIn(User))
                         {
+                            <li class="nav-item">
+                                <a class="nav-link text-neon fw-bold"
+                                   asp-area=""
+                                   asp-controller="VideoVault"
+                                   asp-action="Index">
+                                    Video Vault
+                                </a>
+                            </li>
+
                             if (User.IsInRole("Director"))
                             {
                                 <li class="nav-item">
