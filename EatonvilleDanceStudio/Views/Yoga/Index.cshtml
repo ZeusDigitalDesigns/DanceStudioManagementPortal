@@ -1,0 +1,149 @@
+@* Public Evening yoga details, pricing, vacancy status, and inquiry form *@
+@model EatonvilleDanceStudio.ViewModels.YogaInquiryViewModel
+
+@{
+    ViewData["Title"] = "Evening Yoga";
+    bool hasVacancies = ViewBag.HasVacancies == true;
+}
+
+<div class="container py-5">
+    @* Header and live vacancy status indicator *@
+    <div class="text-center mb-5">
+        <h1 class="display-5 fw-bold">Public Evening Yoga</h1>
+        <p class="lead">
+            Open to the community — no studio membership or login required.
+        </p>
+
+        @if (hasVacancies)
+        {
+            <span class="badge bg-success fs-6 px-3 py-2">
+                Spots Currently Open
+            </span>
+        }
+        else
+        {
+            <span class="badge bg-warning text-dark fs-6 px-3 py-2">
+                Currently Full — Waitlist Only
+            </span>
+        }
+    </div>
+
+    @* Success banner after submitting an inquiry *@
+    @if (TempData["YogaSuccess"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show"
+             role="alert">
+            @TempData["YogaSuccess"]
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    }
+
+    <div class="row g-4">
+        @* Left column: Schedule and Pricing cards *@
+        <div class="col-lg-5">
+            <div class="card shadow-sm mb-4" style="border: 1px solid var(--neon-pink)">
+                <div class="card-body">
+                    <h2 class="h4 card-title mb-3">Days &amp; Times</h2>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2">
+                            <strong>Tuesdays:</strong> 7:30 PM – 8:30 PM
+                        </li>
+                        <li class="mb-2">
+                            <strong>Thursdays:</strong> 7:30 PM – 8:30 PM
+                        </li>
+                        <li class="text-muted small">
+                            All skill levels welcome. Please bring a mat.
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card shadow-sm" style="border: 1px solid var(--neon-pink)">
+                <div class="card-body">
+                    <h2 class="h4 card-title mb-3">Pricing Breakdown</h2>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Single-Class Drop-In</span>
+                        <strong>$30 / class</strong>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Monthly Unlimited Pass</span>
+                        <strong>$60 / month</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card shadow-sm" style="border: 1px solid var(--neon-pink)">
+                <div class="card-body">
+                    <h2 class="h4 card-title mb-3">
+                        Request More Information
+                    </h2>
+                    <p class="text-muted">
+                        Have questions? Send a message straight to the
+                        Director.
+                    </p>
+
+                    <form asp-controller="Yoga"
+                          asp-action="Index"
+                          method="post">
+                        <div asp-validation-summary="ModelOnly"
+                             class="text-danger mb-3">
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Name" class="form-label"></label>
+                            <input asp-for="Name" class="form-control" />
+                            <span asp-validation-for="Name"
+                                  class="text-danger">
+                            </span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Email" class="form-label"></label>
+                            <input asp-for="Email" class="form-control" />
+                            <span asp-validation-for="Email"
+                                  class="text-danger">
+                            </span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Phone" class="form-label">
+                                Phone (Optional)
+                            </label>
+                            <input asp-for="Phone" class="form-control" />
+                            <span asp-validation-for="Phone"
+                                  class="text-danger">
+                            </span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Question"
+                                   class="form-label">
+                            </label>
+                            <textarea asp-for="Question"
+                                      class="form-control"
+                                      rows="4">
+                            </textarea>
+                            <span asp-validation-for="Question"
+                                  class="text-danger">
+                            </span>
+                        </div>
+
+                        <button type="submit" class="btn btn-eds-neon w-100 fw-bold">
+                            Send Inquiry
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
