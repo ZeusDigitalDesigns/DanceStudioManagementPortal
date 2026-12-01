@@ -519,3 +519,172 @@
         }
     </div>
 </div>
+<!-- Summary: Quick Studio Contact Info & Public Message the Director Form -->
+<section id="contact-studio" class="mb-5">
+    <div class="row g-4 align-items-stretch">
+        <!-- Left Column: Quick Contact Info Card -->
+        <div class="col-lg-5">
+            <div class="card h-100 bg-dark text-light" style="border: 1px solid var(--neon-pink); box-shadow: 0 0 12px var(--neon-pink-glow-strong)">
+                <div class="card-body p-4 d-flex flex-column">
+                    <span class="badge rounded-pill align-self-start mb-2"
+                          style="background-color: #ff10f0;">
+                        VISIT OR CALL US
+                    </span>
+                    <h3 class="fw-bold mb-3" style="color: #ff10f0;">
+                        Eatonville Dance Studio
+                    </h3>
+                    <p class="text-light opacity-75 mb-4">
+                        Questions about classes, evening yoga, private
+                        lessons, or studio rentals? Reach out anytime!
+                    </p>
+
+                    <ul class="list-unstyled flex-grow-1 mb-0">
+                        <li class="mb-3">
+                            <strong style="color: #ff10f0;">Phone:</strong><br />
+                            <a href="tel:3605550199"
+                               class="text-light text-decoration-none">
+                                (360) 555-0199
+                            </a>
+                        </li>
+                        <li class="mb-3">
+                            <strong style="color: #ff10f0;">Email:</strong><br />
+                            <a href="mailto:info@gmail.com"
+                               class="text-light text-decoration-none">
+                                info@gmail.com
+                            </a>
+                        </li>
+                        <li class="mb-3">
+                            <strong style="color: #ff10f0;">Address:</strong><br />
+                            131 Mashell Ave N, Eatonville, WA 98328
+                        </li>
+                        <li>
+                            <strong style="color: #ff10f0;">Hours:</strong><br />
+                            Mon–Thurs: 3:00 PM – 8:00 PM<br />
+                            Fri: 3:00 PM - 5:00 PM<br />
+                            Sat & Sun: Closed
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Embedded "Message the Director" Form -->
+        <div class="col-lg-7">
+            <div class="card h-100 bg-dark text-light" style="border: 1px solid var(--neon-pink); box-shadow: 0 0 12px var(--neon-pink-glow-strong)">
+                <div class="card-body p-4">
+                    <h3 class="fw-bold mb-2" style="color: #ff10f0;">
+                        Message the Director
+                    </h3>
+                    <p class="text-light opacity-75 small mb-3">
+                        No account needed—send a quick note and we'll get
+                        right back to you.
+                    </p>
+
+                    @if (TempData["ContactSuccess"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible
+                                    fade show"
+                             role="alert">
+                            @TempData["ContactSuccess"]
+                            <button type="button"
+                                    class="btn-close"
+                                    data-bs-dismiss="alert"
+                                    aria-label="Close">
+                            </button>
+                        </div>
+                    }
+
+                    @if (TempData["ContactError"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible
+                                    fade show"
+                             role="alert">
+                            @TempData["ContactError"]
+                            <button type="button"
+                                    class="btn-close"
+                                    data-bs-dismiss="alert"
+                                    aria-label="Close">
+                            </button>
+                        </div>
+                    }
+
+                    <form asp-controller="Contact"
+                          asp-action="SendInquiry"
+                          method="post">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="Name" class="form-label">
+                                    Your Name
+                                </label>
+                                <input id="Name"
+                                       name="Name"
+                                       type="text"
+                                       class="form-control"
+                                       required />
+                            </div>
+                            <div class="col-md-6">
+                                <label for="Email" class="form-label">
+                                    Email Address
+                                </label>
+                                <input id="Email"
+                                       name="Email"
+                                       type="email"
+                                       class="form-control"
+                                       required />
+                            </div>
+                            <div class="col-md-6">
+                                <label for="Phone" class="form-label">
+                                    Phone (Optional)
+                                </label>
+                                <input id="Phone"
+                                       name="Phone"
+                                       type="tel"
+                                       class="form-control" />
+                            </div>
+                            <div class="col-md-6">
+                                <label for="Topic" class="form-label">
+                                    Topic
+                                </label>
+                                <select id="Topic"
+                                        name="Topic"
+                                        class="form-select">
+                                    <option value="General Question">
+                                        General Question
+                                    </option>
+                                    <option value="Dance Classes">
+                                        Dance Classes
+                                    </option>
+                                    <option value="Evening Yoga">
+                                        Evening Yoga
+                                    </option>
+                                    <option value="Private Lessons">
+                                        Private Lessons
+                                    </option>
+                                    <option value="Studio Rentals">
+                                        Studio Rentals
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label for="Message" class="form-label">
+                                    Message
+                                </label>
+                                <textarea id="Message"
+                                          name="Message"
+                                          class="form-control"
+                                          rows="3"
+                                          required></textarea>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit"
+                                        class="btn btn-eds-neon w-100 fw-bold">
+                                    Send Message to Director
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

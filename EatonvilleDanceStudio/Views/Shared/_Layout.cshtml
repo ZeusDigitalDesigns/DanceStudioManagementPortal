@@ -173,12 +173,37 @@
         </main>
     </div>
 
-    <footer class="border-top-neon footer text-neon">
-        <div class="container">
-            &copy; 2026 - EatonvilleDanceStudio - 
-            <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+<!-- Summary: Global Studio Contact Bar & Footer -->
+<footer class="border-top-neon footer text-neon py-3 mt-4">
+    <div class="container">
+        <div class="row gy-2 align-items-center small">
+            <div class="col-md-4 text-center text-md-start">
+                &copy; 2026 Eatonville Dance Studio &bull;
+                <a asp-area=""
+                   asp-controller="Home"
+                   asp-action="Privacy"
+                   class="text-neon">Privacy</a>
+            </div>
+            <div class="col-md-5 text-center text-light opacity-75">
+                101 Mashell Ave N, Eatonville, WA &bull;
+                <a href="tel:3605550199"
+                   class="text-light text-decoration-none">
+                    (360) 555-0199
+                </a> &bull;
+                Mon–Fri 3:30–8:30 PM
+            </div>
+            <div class="col-md-3 text-center text-md-end">
+                <a asp-area=""
+                   asp-controller="Home"
+                   asp-action="Index"
+                   asp-fragment="contact-studio"
+                   class="btn btn-outline-neon btn-sm">
+                    Message Director
+                </a>
+            </div>
         </div>
-    </footer>
+    </div>
+</footer>
     
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
