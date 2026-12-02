@@ -100,5 +100,5 @@ competitions, fundraisers, and private rehearsal videos.
 ### Setup & Run
 1. **Clone the repository:**
    ```bash
-   git clone [https://github.com/ZeusDigitalDesigns/DanceStudioManagementPortal.git](https://github.com/ZeusDigitalDesigns/DanceStudioManagementPortal.git)
+   git clone https://github.com/ZeusDigitalDesigns/DanceStudioManagementPortal.git https://github.com/ZeusDigitalDesigns/DanceStudioManagementPortal.git
    cd DanceStudioManagementPortal
