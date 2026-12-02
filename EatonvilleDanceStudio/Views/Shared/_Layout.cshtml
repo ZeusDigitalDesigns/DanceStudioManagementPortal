@@ -34,7 +34,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] EatonvilleDanceStudio</title>
+    <title>@ViewData["Title"] - Eatonville Dance Studio</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -51,9 +51,15 @@
         <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark 
                     bg-dark border-bottom border-neon box-shadow mb-3">
             <div class="container-fluid">
-                <a class="navbar-brand text-neon fw-bold fs-3" 
-                   asp-area="" asp-controller="Home" asp-action="Index">
-                   EatonvilleDanceStudio
+                <!-- Custom EDS Neon Wordmark Logo -->
+                <a class="navbar-brand py-0 d-flex align-items-center"
+                   asp-area=""
+                   asp-controller="Home"
+                   asp-action="Index">
+                    <img src="~/images/logo/eds-logo.svg"
+                         alt="Eatonville Dance Studio"
+                         class="eds-navbar-logo"
+                         asp-append-version="true" />
                 </a>
                 <button class="navbar-toggler" type="button" 
                         data-bs-toggle="collapse" 
