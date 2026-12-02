@@ -35,18 +35,14 @@ competitions, fundraisers, and private rehearsal videos.
 
 ### Landing Page, Hero Carousel & Spotlight Cards
 
-<div align="center">
-  <img src="EatonvilleDanceStudio/wwwroot/docs/screenshots/landing-hero.png"
-       alt="Eatonville Dance Studio Landing Page and Spotlight Cards"
-       width="100%" />
-</div>
+<img width="1367" height="1206" alt="landing-hero" src="https://github.com/user-attachments/assets/95e4b615-ead3-441f-87eb-783e76997bc6" />
+
 
 ### Studio Gallery, Community Calendar & Message the Director
-<div align="center">
-  <img src="EatonvilleDanceStudio/wwwroot/docs/screenshots/landing-contact.png"
-       alt="Studio Gallery, Fundraisers, Contact Card and Message the Director"
-       width="100%" />
-</div>
+
+<img width="1369" height="1333" alt="landing-contact" src="https://github.com/user-attachments/assets/85ebee45-074c-47b2-9afe-6c4a8cdcadb2" />
+
+
 
 ---
 
