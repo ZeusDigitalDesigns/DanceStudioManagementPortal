@@ -1,0 +1,200 @@
+@using Microsoft.AspNetCore.Identity
+@using EatonvilleDanceStudio.Data
+@inject SignInManager<ApplicationUser> SignInManager
+@model EatonvilleDanceStudio.ViewModels.ClassDetailsViewModel
+
+@{
+    var danceClass = Model.DanceClass;
+    ViewData["Title"] = danceClass.ClassName;
+    string ageRange = danceClass.MaximumAge >= 99
+        ? $"Ages {danceClass.MinimumAge}+"
+        : $"Ages {danceClass.MinimumAge}\u2013{danceClass.MaximumAge}";
+    string startFormatted = DateTime.Today.Add(danceClass.StartTime).ToString("h:mm tt");
+    string endFormatted = DateTime.Today.Add(danceClass.EndTime).ToString("h:mm tt");
+    bool isYogaClass = danceClass.ClassName.Contains("Yoga", StringComparison.OrdinalIgnoreCase);
+}
+
+<style>
+    .details-img-wrapper {
+        height: 360px;
+        overflow: hidden;
+    }
+
+    .details-img-wrapper img {
+        object-fit: cover;
+        height: 100%;
+        width: 100%;
+    }
+</style>
+
+<div class="container mt-5 mb-5">
+    <div class="mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <a asp-controller="Class" asp-action="Index" class="btn btn-outline-light btn-sm">
+            &larr; Back to Classes
+        </a>
+        @if (SignInManager.IsSignedIn(User) && User.IsInRole("Director"))
+        {
+            <a asp-controller="Director" asp-action="CreateClass" class="btn btn-neon btn-sm fw-bold">
+                <i class="bi bi-plus-circle me-1"></i> Create New Class
+            </a>
+        }
+    </div>
+
+    <div class="card bg-dark border-neon shadow-lg rounded-3 overflow-hidden">
+        <div class="row g-0">
+            <div class="col-lg-6">
+                <div id="class-details-carousel"
+                     class="carousel slide h-100"
+                     data-bs-ride="carousel"
+                     data-bs-pause="false">
+                    <div class="carousel-inner details-img-wrapper h-100">
+                        <div class="carousel-item active" data-bs-interval="3500">
+                            <img src="@(string.IsNullOrEmpty(danceClass.ImageUrl1)
+                                     ? $"https://picsum.photos/seed/{danceClass.Id}A/800/500"
+                                     : danceClass.ImageUrl1)"
+                                 alt="@danceClass.ClassName Image 1">
+                        </div>
+                        <div class="carousel-item" data-bs-interval="3500">
+                            <img src="@(string.IsNullOrEmpty(danceClass.ImageUrl2)
+                                     ? $"https://picsum.photos/seed/{danceClass.Id}B/800/500"
+                                     : danceClass.ImageUrl2)"
+                                 alt="@danceClass.ClassName Image 2">
+                        </div>
+                        <div class="carousel-item" data-bs-interval="3500">
+                            <img src="@(string.IsNullOrEmpty(danceClass.ImageUrl3)
+                                     ? $"https://picsum.photos/seed/{danceClass.Id}C/800/500"
+                                     : danceClass.ImageUrl3)"
+                                 alt="@danceClass.ClassName Image 3">
+                        </div>
+                    </div>
+                    <button class="carousel-control-prev" type="button" data-bs-target="#class-details-carousel" data-bs-slide="prev">
+                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Previous</span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#class-details-carousel" data-bs-slide="next">
+                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Next</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="card-body p-4 d-flex flex-column h-100">
+                    <h1 class="text-neon h2 fw-bold mb-1">@danceClass.ClassName</h1>
+                    <p class="text-muted mb-3">
+                        Instructor:
+                        @(danceClass.Instructor != null
+                            ? $"{danceClass.Instructor.FirstName} {danceClass.Instructor.LastName}".Trim()
+                            : "TBD")
+                    </p>
+
+                    <p class="text-light mb-4">
+                        @(string.IsNullOrWhiteSpace(danceClass.Description)
+                            ? "Contact the studio director for more information about this class."
+                            : danceClass.Description)
+                    </p>
+
+                    <ul class="list-group list-group-flush mb-4">
+                        <li class="list-group-item bg-transparent text-light border-secondary px-0 d-flex justify-content-between">
+                            <span><i class="bi bi-people text-neon me-1"></i> Age Group</span>
+                            <strong>@ageRange</strong>
+                        </li>
+                        <li class="list-group-item bg-transparent text-light border-secondary px-0 d-flex justify-content-between">
+                            <span><i class="bi bi-clock text-neon me-1"></i> Schedule</span>
+                            <strong>@danceClass.DayOfWeek, @startFormatted &ndash; @endFormatted</strong>
+                        </li>
+                        <li class="list-group-item bg-transparent text-light border-secondary px-0 d-flex justify-content-between">
+                            <span><i class="bi bi-star text-neon me-1"></i> Skill Level</span>
+                            <strong>@danceClass.RequiredSkillLevel</strong>
+                        </li>
+                        <li class="list-group-item bg-transparent text-light border-secondary px-0 d-flex justify-content-between">
+                            <span><i class="bi bi-currency-dollar text-neon me-1"></i> Monthly Tuition</span>
+                            <strong>@danceClass.MonthlyCost.ToString("C")</strong>
+                        </li>
+                    </ul>
+
+                    @if (SignInManager.IsSignedIn(User))
+                    {
+                        if (User.IsInRole("Parent") && Model.IsApprovedParent)
+                        {
+                            if (Model.MyDancers.Any())
+                            {
+                                <form asp-controller="Class" asp-action="Enroll" method="post" class="mt-auto">
+                                    <input type="hidden" name="classId" value="@danceClass.Id" />
+                                    <label for="dancerId" class="form-label text-light small">Select Dancer to Enroll</label>
+                                    <div class="input-group">
+                                        <select id="dancerId"
+                                                name="dancerId"
+                                                class="form-select bg-black text-light border-secondary"
+                                                required>
+                                            <option value="">Select Dancer...</option>
+                                            @foreach (var dancer in Model.MyDancers)
+                                            {
+                                                <option value="@dancer.Id">@dancer.FirstName @dancer.LastName</option>
+                                            }
+                                        </select>
+                                        <button type="submit" class="btn btn-neon fw-bold">
+                                            Enroll
+                                        </button>
+                                    </div>
+                                </form>
+                            }
+                            else
+                            {
+                                <div class="mt-auto pt-3 border-top border-secondary d-grid gap-2">
+                                    <a asp-controller="Parent" asp-action="Dashboard" class="btn btn-outline-light">
+                                        Add a Dancer to Enroll
+                                    </a>
+                                </div>
+                            }
+                        }
+                        else if (User.IsInRole("Parent"))
+                        {
+                            <div class="mt-auto pt-3 border-top border-secondary">
+                                <p class="text-warning small mb-2">
+                                    Your account is pending Director approval before you can enroll in classes.
+                                </p>
+                                <a asp-controller="Home" asp-action="Index" asp-fragment="contact-studio"
+                                   class="btn btn-outline-light w-100">
+                                    Ask the Director
+                                </a>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="mt-auto pt-3 border-top border-secondary text-muted small">
+                                Class Capacity: @danceClass.Capacity dancers
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="mt-auto pt-3 border-top border-secondary d-grid gap-2">
+                            <div class="d-flex gap-2">
+                                <a asp-area="Identity" asp-page="/Account/Login"
+                                   class="btn btn-neon flex-fill fw-bold">
+                                    Sign In to Enroll
+                                </a>
+                                <a asp-area="Identity" asp-page="/Account/Register"
+                                   class="btn btn-outline-light flex-fill">
+                                    Register
+                                </a>
+                            </div>
+                            <a asp-controller="Home" asp-action="Index" asp-fragment="contact-studio"
+                               class="btn btn-outline-secondary text-light">
+                                Ask the Director
+                            </a>
+                            @if (isYogaClass)
+                            {
+                                <a asp-controller="Yoga" asp-action="Index"
+                                   class="btn btn-link text-neon text-decoration-none p-0 mt-1">
+                                    Evening Yoga Info &rarr;
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

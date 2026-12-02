@@ -15,4 +15,5 @@ public class ClassBrowseViewModel
 {
     public required List<DanceClass> AvailableClasses { get; set; }
     public required List<Dancer> MyDancers { get; set; }
+    public bool IsApprovedParent { get; set; }
 }
