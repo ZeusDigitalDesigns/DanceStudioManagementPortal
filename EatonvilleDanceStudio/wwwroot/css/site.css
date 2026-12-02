@@ -951,3 +951,33 @@ body.theme-instructor .eds-gallery-carousel {
 .eds-img-pos-lower {
     object-position: 30% 74%;
 }
+
+/* =========================================
+            CUSTOM EDS NAVBAR LOGO
+   ========================================= */
+
+.eds-navbar-logo {
+    height: 44px;
+    width: auto;
+    display: block;
+    transition: filter 0.2s ease;
+}
+
+.eds-navbar-logo:hover {
+    filter: drop-shadow(0 0 8px rgba(255, 16, 240, 0.8));
+}
+
+/* Deepen contrast slightly in Light Mode so pink stays crisp */
+html[data-theme="light"] .eds-navbar-logo {
+    filter: brightness(0.78) saturate(1.2);
+}
+
+html[data-theme="light"] .eds-navbar-logo:hover {
+    filter: brightness(0.72) saturate(1.25);
+}
+
+/* Flat no-glow theme for Director & Instructor views */
+body.theme-admin .eds-navbar-logo:hover,
+body.theme-instructor .eds-navbar-logo:hover {
+    filter: none;
+}

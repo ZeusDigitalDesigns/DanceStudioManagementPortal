@@ -34,7 +34,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] EatonvilleDanceStudio</title>
+    <title>@ViewData["Title"] - Eatonville Dance Studio</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -48,130 +48,136 @@
 </head>
 <!-- The calculated theme class controls the CSS layout -->
 <body class="@roleThemeClass text-neon" style="background-color: #050505;">    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark 
+    <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark 
                     bg-dark border-bottom border-neon box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand text-neon fw-bold fs-3" 
-                   asp-area="" asp-controller="Home" asp-action="Index">
-                   EatonvilleDanceStudio
-                </a>
-                <button class="navbar-toggler" type="button" 
-                        data-bs-toggle="collapse" 
-                        data-bs-target=".navbar-collapse" 
-                        aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex 
+        <div class="container-fluid">
+            <!-- Custom EDS Neon Wordmark Logo -->
+            <a class="navbar-brand py-0 d-flex align-items-center"
+               asp-area=""
+               asp-controller="Home"
+               asp-action="Index">
+                <img src="~/images/logo/eds-logo.svg"
+                     alt="Eatonville Dance Studio"
+                     class="eds-navbar-logo"
+                     asp-append-version="true" />
+            </a>
+            <button class="navbar-toggler" type="button" 
+                    data-bs-toggle="collapse" 
+                    data-bs-target=".navbar-collapse" 
+                    aria-controls="navbarSupportedContent"
+                    aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="navbar-collapse collapse d-sm-inline-flex 
                             justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <!-- Public [AllowAnonymous] Navigation Links -->
+                <ul class="navbar-nav flex-grow-1">
+                    <!-- Public [AllowAnonymous] Navigation Links -->
+                    <li class="nav-item">
+                        <a class="nav-link text-neon fw-bold"
+                           asp-area=""
+                           asp-controller="Home"
+                           asp-action="Index">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-neon fw-bold"
+                           asp-area=""
+                           asp-controller="Class"
+                           asp-action="Index">Classes</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-neon fw-bold"
+                           asp-area=""
+                           asp-controller="Competitions"
+                           asp-action="Index">Competitions</a>
+                    </li>
+
+                    <!-- Member-Only Links & Role Dashboards -->
+                    @if (SignInManager.IsSignedIn(User))
+                    {
                         <li class="nav-item">
                             <a class="nav-link text-neon fw-bold"
                                asp-area=""
-                               asp-controller="Home"
-                               asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-neon fw-bold"
-                               asp-area=""
-                               asp-controller="Class"
-                               asp-action="Index">Classes</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-neon fw-bold"
-                               asp-area=""
-                               asp-controller="Competitions"
-                               asp-action="Index">Competitions</a>
+                               asp-controller="VideoVault"
+                               asp-action="Index">
+                                Video Vault
+                            </a>
                         </li>
 
-                        <!-- Member-Only Links & Role Dashboards -->
-                        @if (SignInManager.IsSignedIn(User))
+                        if (User.IsInRole("Director"))
                         {
                             <li class="nav-item">
                                 <a class="nav-link text-neon fw-bold"
-                                   asp-area=""
-                                   asp-controller="VideoVault"
-                                   asp-action="Index">
-                                    Video Vault
+                                   asp-controller="Director"
+                                   asp-action="ManageUsers">
+                                    Dashboard
                                 </a>
                             </li>
-
-                            if (User.IsInRole("Director"))
-                            {
-                                <li class="nav-item">
-                                    <a class="nav-link text-neon fw-bold"
-                                       asp-controller="Director"
-                                       asp-action="ManageUsers">
-                                        Dashboard
-                                    </a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link text-neon fw-bold"
-                                       asp-area=""
-                                       asp-controller="Fundraisers"
-                                       asp-action="Index">
-                                        Fundraisers
-                                    </a>
-                                </li>
-                            }
-                            else if (User.IsInRole("Instructor"))
-                            {
-                                <li class="nav-item">
-                                    <a class="nav-link text-neon fw-bold"
-                                       asp-controller="Instructor"
-                                       asp-action="Dashboard">
-                                        Dashboard
-                                    </a>
-                                </li>
-                            }
-                            else if (User.IsInRole("Parent"))
-                            {
-                                <li class="nav-item">
-                                    <a class="nav-link text-neon fw-bold"
-                                       asp-controller="Parent"
-                                       asp-action="Dashboard">
-                                        Dashboard
-                                    </a>
-                                </li>
-                            }
-                            else if (User.IsInRole("Dancer"))
-                            {
-                                <li class="nav-item">
-                                    <a class="nav-link text-neon fw-bold"
-                                       asp-controller="Dancer"
-                                       asp-action="Dashboard">
-                                        Dashboard
-                                    </a>
-                                </li>
-                            }
+                            <li class="nav-item">
+                                <a class="nav-link text-neon fw-bold"
+                                   asp-area=""
+                                   asp-controller="Fundraisers"
+                                   asp-action="Index">
+                                    Fundraisers
+                                </a>
+                            </li>
                         }
-                    </ul>
-                    <div class="d-flex align-items-center me-2">
-                        <button id="themeToggleBtn"
-                                type="button"
-                                class="btn btn-outline-neon btn-sm
+                        else if (User.IsInRole("Instructor"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-neon fw-bold"
+                                   asp-controller="Instructor"
+                                   asp-action="Dashboard">
+                                    Dashboard
+                                </a>
+                            </li>
+                        }
+                        else if (User.IsInRole("Parent"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-neon fw-bold"
+                                   asp-controller="Parent"
+                                   asp-action="Dashboard">
+                                    Dashboard
+                                </a>
+                            </li>
+                        }
+                        else if (User.IsInRole("Dancer"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-neon fw-bold"
+                                   asp-controller="Dancer"
+                                   asp-action="Dashboard">
+                                    Dashboard
+                                </a>
+                            </li>
+                        }
+                    }
+                </ul>
+                <div class="d-flex align-items-center me-2">
+                    <button id="themeToggleBtn"
+                            type="button"
+                            class="btn btn-outline-neon btn-sm
                                        d-flex align-items-center gap-1"
-                                title="Toggle Light / Dark Theme"
-                                aria-label="Toggle Light or Dark Theme">
-                            <span id="themeToggleIcon">☀️</span>
-                            <span id="themeToggleText"
-                                  class="d-none d-sm-inline">
-                                Light
-                            </span>
-                        </button>
-                    </div>
-                    <partial name="_LoginPartial" />
+                            title="Toggle Light / Dark Theme"
+                            aria-label="Toggle Light or Dark Theme">
+                        <span id="themeToggleIcon">☀️</span>
+                        <span id="themeToggleText"
+                              class="d-none d-sm-inline">
+                            Light
+                        </span>
+                    </button>
                 </div>
+                <partial name="_LoginPartial" />
             </div>
-        </nav>
-    </header>
+        </div>
+    </nav>
+</header>
     
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
+<div class="container">
+    <main role="main" class="pb-3">
+        @RenderBody()
+    </main>
+</div>
 
 <!-- Summary: Global Studio Contact Bar & Footer -->
 <footer class="border-top-neon footer text-neon py-3 mt-4">
@@ -205,10 +211,10 @@
     </div>
 </footer>
     
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    <script>
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+<script>
             document.addEventListener("DOMContentLoaded", function () {
                 const toggleBtn =
                     document.getElementById("themeToggleBtn");
@@ -258,6 +264,6 @@
                 }
             });
     </script>
-    @await RenderSectionAsync("Scripts", required: false)
+@await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
