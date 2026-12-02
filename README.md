@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="EatonvilleDanceStudio/wwwroot/images/eds-logo.svg"
+  <img src="EatonvilleDanceStudio/wwwroot/images/logo/eds-logo.svg"
        alt="Eatonville Dance Studio Logo"
        width="320" />
 
@@ -36,14 +36,14 @@ competitions, fundraisers, and private rehearsal videos.
 ### Landing Page, Hero Carousel & Spotlight Cards
 
 <div align="center">
-  <img src="Docs/screenshots/landing-hero.png"
+  <img src="EatonvilleDanceStudio/wwwroot/docs/screenshots/landing-hero.png"
        alt="Eatonville Dance Studio Landing Page and Spotlight Cards"
        width="100%" />
 </div>
 
 ### Studio Gallery, Community Calendar & Message the Director
 <div align="center">
-  <img src="Docs/screenshots/landing-contact.png"
+  <img src="EatonvilleDanceStudio/wwwroot/docs/screenshots/landing-contact.png"
        alt="Studio Gallery, Fundraisers, Contact Card and Message the Director"
        width="100%" />
 </div>
