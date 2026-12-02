@@ -14,42 +14,15 @@ public class ClassController(ApplicationDbContext context, UserManager<Applicati
 {
     // GET: Class
     /// <summary>
-    /// Displays the class browsing page for the authenticated parent.
-    /// Verifies that the parent profile exists and that the account is approved,
-    /// then loads available dance classes with instructor details and the parent's dancers.
+    /// Displays the public class catalog for all visitors and loads household dancers
+    /// for signed-in, Director-approved parent accounts.
     /// </summary>
-    /// <return>An IActionResult that renders the class browsing view with available classes and dancers,
-    /// or returns an error response if the parent profile is not found or the account is not approved.</return>
+    /// <returns>An IActionResult rendering the class catalog view.</returns>
     [HttpGet]
+    [AllowAnonymous]
     public async Task<IActionResult> Index()
     {
-        string? userId = userManager.GetUserId(User);
-        bool isStaffOrDancer = User.IsInRole("Director")
-                               || User.IsInRole("Instructor")
-                               || User.IsInRole("Dancer");
-
-        List<Dancer> myDancers = new List<Dancer>();
-
-        if (!isStaffOrDancer)
-        {
-            ParentProfile? parentProfile = await context.ParentProfiles
-                .Include(p => p.Dancers)
-                .FirstOrDefaultAsync(p => p.UserId == userId);
-
-            if (parentProfile == null)
-            {
-                return NotFound("Parent profile not found.");
-            }
-
-            if (parentProfile.AccountStatus != "Approved")
-            {
-                return Unauthorized(
-                    "Your account must be approved by the " +
-                    "studio director before browsing classes.");
-            }
-
-            myDancers = parentProfile.Dancers.ToList();
-        }
+        (List<Dancer> myDancers, bool isApprovedParent) = await ResolveParentEnrollmentContextAsync();
 
         // Include the Instructor and sort the classes for the catalog
         List<DanceClass> classes = await context.DanceClasses
@@ -60,10 +33,77 @@ public class ClassController(ApplicationDbContext context, UserManager<Applicati
         ClassBrowseViewModel viewModel = new ClassBrowseViewModel
         {
             AvailableClasses = classes,
-            MyDancers = myDancers
+            MyDancers = myDancers,
+            IsApprovedParent = isApprovedParent
         };
 
         return View(viewModel);
+    }
+
+    // GET: Class/Details/5
+    /// <summary>
+    /// Displays public details for a specific dance class, including schedule, age range,
+    /// instructor, and enrollment context for signed-in approved parents.
+    /// </summary>
+    /// <param name="id">The unique identifier of the dance class.</param>
+    /// <returns>The class details view, or NotFound if the class does not exist.</returns>
+    [HttpGet]
+    [AllowAnonymous]
+    public async Task<IActionResult> Details(int id)
+    {
+        DanceClass? danceClass = await context.DanceClasses
+            .Include(c => c.Instructor)
+            .FirstOrDefaultAsync(c => c.Id == id);
+
+        if (danceClass == null)
+        {
+            return NotFound();
+        }
+
+        (List<Dancer> myDancers, bool isApprovedParent) = await ResolveParentEnrollmentContextAsync();
+
+        ClassDetailsViewModel viewModel = new ClassDetailsViewModel
+        {
+            DanceClass = danceClass,
+            MyDancers = myDancers,
+            IsApprovedParent = isApprovedParent
+        };
+
+        return View(viewModel);
+    }
+
+    private async Task<(List<Dancer> MyDancers, bool IsApprovedParent)> ResolveParentEnrollmentContextAsync()
+    {
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            return (new List<Dancer>(), false);
+        }
+
+        bool isStaffOrDancer = User.IsInRole("Director")
+                               || User.IsInRole("Instructor")
+                               || User.IsInRole("Dancer");
+
+        if (isStaffOrDancer || !User.IsInRole("Parent"))
+        {
+            return (new List<Dancer>(), false);
+        }
+
+        string? userId = userManager.GetUserId(User);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return (new List<Dancer>(), false);
+        }
+
+        ParentProfile? parentProfile = await context.ParentProfiles
+            .Include(p => p.Dancers)
+            .FirstOrDefaultAsync(p => p.UserId == userId);
+
+        if (parentProfile?.AccountStatus == "Approved")
+        {
+            return (parentProfile.Dancers.ToList(), true);
+        }
+
+        return (new List<Dancer>(), false);
     }
 
     // POST
