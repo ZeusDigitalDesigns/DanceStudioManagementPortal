@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Xunit;
+using EatonvilleDanceStudio.UnitTests;
 
 namespace EatonvilleDanceStudio.Tests;
 

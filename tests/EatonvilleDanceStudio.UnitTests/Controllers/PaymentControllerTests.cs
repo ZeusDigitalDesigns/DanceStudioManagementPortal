@@ -13,6 +13,7 @@ using Microsoft.Extensions.Options;
 using Moq;
 using Stripe.Checkout;
 using Xunit;
+using EatonvilleDanceStudio.UnitTests;
 
 namespace EatonvilleDanceStudio.Tests;
 

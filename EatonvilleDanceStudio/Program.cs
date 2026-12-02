@@ -91,32 +91,37 @@ app.MapRazorPages()
    .WithStaticAssets();
 
 // Handle Migrations and Seeding
-using (IServiceScope scope = app.Services.CreateScope())
+if (!app.Environment.IsEnvironment("Testing"))
 {
-    IServiceProvider services = scope.ServiceProvider;
-    try
+    using (IServiceScope scope = app.Services.CreateScope())
     {
-        ApplicationDbContext context = services
-            .GetRequiredService<ApplicationDbContext>();
-            
-        // Apply any pending Entity Framework Migrations
-        context.Database.Migrate();
+        IServiceProvider services = scope.ServiceProvider;
+        try
+        {
+            ApplicationDbContext context = services
+                .GetRequiredService<ApplicationDbContext>();
+                
+            // Apply any pending Entity Framework Migrations
+            context.Database.Migrate();
 
-        // Run your custom Seeders (Test Instructor is now in SeedData)
-        RoleManager<IdentityRole> roleManager = services
-            .GetRequiredService<RoleManager<IdentityRole>>();
-            
-        await ContextSeed.SeedRolesAsync(roleManager);
-        await SeedData.InitializeAsync(services);
-    }
-    catch (Exception ex)
-    {
-        ILogger<Program> logger = services
-            .GetRequiredService<ILogger<Program>>();
-            
-        logger.LogCritical(ex, "Database migration or seeding failed.");
-        throw; // Intentionally crash if the DB fails to build
+            // Run your custom Seeders (Test Instructor is now in SeedData)
+            RoleManager<IdentityRole> roleManager = services
+                .GetRequiredService<RoleManager<IdentityRole>>();
+                
+            await ContextSeed.SeedRolesAsync(roleManager);
+            await SeedData.InitializeAsync(services);
+        }
+        catch (Exception ex)
+        {
+            ILogger<Program> logger = services
+                .GetRequiredService<ILogger<Program>>();
+                
+            logger.LogCritical(ex, "Database migration or seeding failed.");
+            throw; // Intentionally crash if the DB fails to build
+        }
     }
 }
 
 app.Run();
+
+public partial class Program { }

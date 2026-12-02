@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc.ViewComponents;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 using Xunit;
+using EatonvilleDanceStudio.UnitTests;
 
 namespace EatonvilleDanceStudio.Tests;
 

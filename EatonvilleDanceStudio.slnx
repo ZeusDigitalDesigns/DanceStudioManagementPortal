@@ -1,4 +1,7 @@
 <Solution>
-  <Project Path="EatonvilleDanceStudio.Tests/EatonvilleDanceStudio.Tests.csproj" />
+  <Folder Name="/tests/">
+    <Project Path="tests/EatonvilleDanceStudio.IntegrationTests/EatonvilleDanceStudio.IntegrationTests.csproj" />
+    <Project Path="tests/EatonvilleDanceStudio.UnitTests/EatonvilleDanceStudio.UnitTests.csproj" />
+  </Folder>
   <Project Path="EatonvilleDanceStudio/EatonvilleDanceStudio.csproj" />
 </Solution>
