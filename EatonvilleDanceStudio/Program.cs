@@ -18,12 +18,12 @@ using EatonvilleDanceStudio.Services;
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 string? connectionString = builder.Configuration
-    .GetConnectionString("DefaultConnection") 
+    .GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string not found.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
-builder.Services.AddDefaultIdentity<ApplicationUser>(options => 
+builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
         options.SignIn.RequireConfirmedAccount = false)
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
@@ -93,7 +93,7 @@ if (!app.Environment.IsEnvironment("Testing"))
         {
             ILogger<Program> logger = services
                 .GetRequiredService<ILogger<Program>>();
-                
+
             logger.LogCritical(ex, "Database migration or seeding failed.");
             throw; // Intentionally crash if the DB fails to build
         }
