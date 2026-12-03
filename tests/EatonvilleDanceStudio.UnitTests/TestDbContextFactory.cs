@@ -1,8 +1,9 @@
 using System;
 using EatonvilleDanceStudio.Data;
 using Microsoft.EntityFrameworkCore;
+using EatonvilleDanceStudio.UnitTests;
 
-namespace EatonvilleDanceStudio.Tests;
+namespace EatonvilleDanceStudio.UnitTests;
 
 /// <summary>
 /// Creates isolated in-memory ApplicationDbContext instances for
