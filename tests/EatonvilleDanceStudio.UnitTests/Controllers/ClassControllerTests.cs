@@ -116,6 +116,27 @@ public class ClassControllerTests
         await context.SaveChangesAsync();
     }
 
+    private static DanceClass AddCompetitionClass(
+        ApplicationDbContext context)
+    {
+        DanceClass competitionClass = new DanceClass
+        {
+            Id = 3,
+            ClassName = "Competition Team Jazz",
+            Description = "Competition team class.",
+            MinimumAge = 8,
+            MaximumAge = 18,
+            RequiredSkillLevel = "Advanced",
+            Capacity = 12,
+            DayOfWeek = "Thursday",
+            StartTime = new TimeSpan(17, 0, 0),
+            EndTime = new TimeSpan(18, 0, 0),
+            MonthlyCost = 90.00m
+        };
+        context.DanceClasses.Add(competitionClass);
+        return competitionClass;
+    }
+
     [Fact]
     public void ClassController_AuthorizationAttributes_AllowAnonymousCatalogAndProtectEnroll()
     {
@@ -152,6 +173,146 @@ public class ClassControllerTests
         Assert.Empty(model.MyDancers);
         Assert.False(model.IsApprovedParent);
         userMgr.Verify(m => m.GetUserId(It.IsAny<ClaimsPrincipal>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Index_VisitorSeesRecreationalClassesAndInviteOnlyPromotion()
+    {
+        using ApplicationDbContext context = TestDbContextFactory.Create();
+        await SeedCatalogAsync(context);
+        AddCompetitionClass(context);
+        await context.SaveChangesAsync();
+
+        ClassController controller = CreateController(
+            context,
+            CreateMockUserManager(null),
+            CreatePrincipal(null));
+
+        ViewResult result = Assert.IsType<ViewResult>(await controller.Index());
+        ClassBrowseViewModel model =
+            Assert.IsType<ClassBrowseViewModel>(result.Model);
+
+        Assert.Equal(2, model.RecreationalClasses.Count);
+        Assert.Empty(model.CompetitionClasses);
+        Assert.True(model.ShowCompetitionTeamPromotion);
+    }
+
+    [Fact]
+    public async Task Index_ParentWithCompetitionTeamDancerSeesCompetitionSchedule()
+    {
+        using ApplicationDbContext context = TestDbContextFactory.Create();
+        await SeedCatalogAsync(context);
+        DanceClass competitionClass = AddCompetitionClass(context);
+        const string parentUserId = "competition-parent-1";
+        ApplicationUser parentUser = new ApplicationUser
+        {
+            Id = parentUserId,
+            UserName = "team.parent@example.com",
+            Email = "team.parent@example.com",
+            FirstName = "Taylor",
+            LastName = "Parent"
+        };
+        Dancer dancer = new Dancer
+        {
+            Id = 101,
+            FirstName = "Lily",
+            LastName = "Doe",
+            DateOfBirth = new DateTime(2017, 5, 1),
+            SkillLevel = "Advanced",
+            ParentProfileId = 10
+        };
+        ParentProfile profile = new ParentProfile
+        {
+            Id = 10,
+            UserId = parentUserId,
+            User = parentUser,
+            FirstName = "Taylor",
+            LastName = "Parent",
+            PrimaryPhone = "555-0100",
+            EmergencyContactName = "John Doe",
+            EmergencyContactPhone = "555-0101",
+            AccountStatus = "Approved",
+            Dancers = new List<Dancer> { dancer }
+        };
+        context.ParentProfiles.Add(profile);
+        context.Enrollments.Add(new Enrollment
+        {
+            DancerId = dancer.Id,
+            DanceClassId = competitionClass.Id,
+            Status = "Enrolled"
+        });
+        await context.SaveChangesAsync();
+
+        ClassController controller = CreateController(
+            context,
+            CreateMockUserManager(parentUserId),
+            CreatePrincipal(parentUserId, "Parent"));
+
+        ViewResult result = Assert.IsType<ViewResult>(await controller.Index());
+        ClassBrowseViewModel model =
+            Assert.IsType<ClassBrowseViewModel>(result.Model);
+
+        Assert.Equal(2, model.RecreationalClasses.Count);
+        Assert.True(model.IsCompetitionTeamMember);
+        Assert.Single(model.CompetitionClasses);
+        Assert.Equal("Competition Team Jazz", model.CompetitionClasses[0].ClassName);
+        Assert.IsType<ViewResult>(await controller.Details(competitionClass.Id));
+    }
+
+    [Fact]
+    public async Task Index_ParentWithoutCompetitionTeamDancerSeesOnlyRecreationalClasses()
+    {
+        using ApplicationDbContext context = TestDbContextFactory.Create();
+        await SeedCatalogAsync(context);
+        AddCompetitionClass(context);
+        const string parentUserId = "recreational-parent-1";
+        ApplicationUser parentUser = new ApplicationUser
+        {
+            Id = parentUserId,
+            UserName = "rec.parent@example.com",
+            Email = "rec.parent@example.com",
+            FirstName = "Jane",
+            LastName = "Doe"
+        };
+        context.ParentProfiles.Add(new ParentProfile
+        {
+            Id = 10,
+            UserId = parentUserId,
+            User = parentUser,
+            FirstName = "Jane",
+            LastName = "Doe",
+            PrimaryPhone = "555-0100",
+            EmergencyContactName = "John Doe",
+            EmergencyContactPhone = "555-0101",
+            AccountStatus = "Approved",
+            Dancers = new List<Dancer>
+            {
+                new Dancer
+                {
+                    Id = 101,
+                    FirstName = "Lily",
+                    LastName = "Doe",
+                    DateOfBirth = new DateTime(2017, 5, 1),
+                    SkillLevel = "Beginner",
+                    ParentProfileId = 10
+                }
+            }
+        });
+        await context.SaveChangesAsync();
+
+        ClassController controller = CreateController(
+            context,
+            CreateMockUserManager(parentUserId),
+            CreatePrincipal(parentUserId, "Parent"));
+
+        ViewResult result = Assert.IsType<ViewResult>(await controller.Index());
+        ClassBrowseViewModel model =
+            Assert.IsType<ClassBrowseViewModel>(result.Model);
+
+        Assert.Equal(2, model.RecreationalClasses.Count);
+        Assert.False(model.IsCompetitionTeamMember);
+        Assert.Empty(model.CompetitionClasses);
+        Assert.IsType<NotFoundResult>(await controller.Details(3));
     }
 
     [Fact]
@@ -294,6 +455,24 @@ public class ClassControllerTests
         Assert.Equal("Taylor", model.DanceClass.Instructor!.FirstName);
         Assert.Empty(model.MyDancers);
         Assert.False(model.IsApprovedParent);
+    }
+
+    [Fact]
+    public async Task Details_AnonymousVisitorCannotViewCompetitionTeamClass()
+    {
+        using ApplicationDbContext context = TestDbContextFactory.Create();
+        await SeedCatalogAsync(context);
+        AddCompetitionClass(context);
+        await context.SaveChangesAsync();
+
+        ClassController controller = CreateController(
+            context,
+            CreateMockUserManager(null),
+            CreatePrincipal(null));
+
+        IActionResult result = await controller.Details(3);
+
+        Assert.IsType<NotFoundResult>(result);
     }
 
     [Fact]
