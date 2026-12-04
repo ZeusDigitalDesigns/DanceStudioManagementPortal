@@ -362,6 +362,9 @@ namespace EatonvilleDanceStudio.Migrations
                     b.Property<string>("InstructorId")
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<bool>("IsCompetitionTeam")
+                        .HasColumnType("bit");
+
                     b.Property<int>("MaximumAge")
                         .HasColumnType("int");
 
@@ -408,6 +411,9 @@ namespace EatonvilleDanceStudio.Migrations
                     b.Property<bool>("CarriesInhaler")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("CompetitionTeamAcceptedByDirector")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime>("DateOfBirth")
                         .HasColumnType("datetime2");
 
@@ -424,6 +430,9 @@ namespace EatonvilleDanceStudio.Migrations
 
                     b.Property<decimal?>("Inseam")
                         .HasColumnType("decimal(5,2)");
+
+                    b.Property<bool>("IsCompetitionTeamInvited")
+                        .HasColumnType("bit");
 
                     b.Property<string>("LastName")
                         .IsRequired()

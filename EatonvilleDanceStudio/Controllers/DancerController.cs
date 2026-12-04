@@ -40,9 +40,33 @@ public class DancerController(ApplicationDbContext context, UserManager<Applicat
             return NotFound("Dancer profile not found. Please contact the studio director.");
         }
 
+        ApplyFreshLoginCompCongrats(dancer);
+
         return View(dancer);
 
 
         // TODO: Fetch Video Vault links
+    }
+
+    // Consumes the fresh-login session flag once and sets a
+    // congratulatory banner if the dancer was accepted.
+    private void ApplyFreshLoginCompCongrats(Dancer dancer)
+    {
+        string? loginFlag =
+            HttpContext.Session.GetString("FreshCompLoginCheck");
+
+        if (loginFlag != "1")
+        {
+            return;
+        }
+
+        HttpContext.Session.Remove("FreshCompLoginCheck");
+
+        if (dancer.CompetitionTeamAcceptedByDirector)
+        {
+            TempData["CompTeamCongrats"] =
+                $"Congratulations! {dancer.FullName} has " +
+                "been accepted onto the competition team.";
+        }
     }
 }

@@ -103,6 +103,8 @@ public class ParentController(ApplicationDbContext context, UserManager<Applicat
             CostumeOrders = costumeOrders,
         };
 
+        viewModel.CompTeamCongratsMessage = ConsumeFreshLoginCompCongrats(dancers);
+
         return View(viewModel);
     }
 
@@ -580,4 +582,34 @@ public class ParentController(ApplicationDbContext context, UserManager<Applicat
         return RedirectToAction(nameof(Dashboard));
     }
 
+
+    private string? ConsumeFreshLoginCompCongrats(
+        IEnumerable<Dancer> dancers)
+    {
+        if (HttpContext.Features.Get<Microsoft.AspNetCore.Http.Features.ISessionFeature>() == null)
+        {
+            return null;
+        }
+
+        string? loginFlag =
+            HttpContext.Session.GetString("FreshCompLoginCheck");
+
+        if (loginFlag != "1")
+        {
+            return null;
+        }
+
+        HttpContext.Session.Remove("FreshCompLoginCheck");
+
+        Dancer? acceptedDancer = dancers.FirstOrDefault(
+            d => d.CompetitionTeamAcceptedByDirector);
+
+        if (acceptedDancer == null)
+        {
+            return null;
+        }
+
+        return $"Congratulations! {acceptedDancer.FullName} has " +
+               "been accepted onto the competition team.";
+    }
 }

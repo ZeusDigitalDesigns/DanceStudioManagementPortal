@@ -117,4 +117,14 @@ public class Dancer
     // Helper for displaying the dancer's full name in memory
     [NotMapped]
     public string FullName => $"{FirstName} {LastName}";
+
+    // Tracks whether the director has invited this dancer to try out or join comp team
+    [Display(Name = "Invited to Tryout/Comp Team")]
+    public bool IsCompetitionTeamInvited { get; set; }
+
+    // Tracks whether the director has accepted this dancer onto the comp team for 
+    // congrats message
+    [Display(Name = "Accepted onto Comp Team")]
+    public bool CompetitionTeamAcceptedByDirector { get; set; }
 }
+

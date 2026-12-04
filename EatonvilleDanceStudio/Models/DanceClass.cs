@@ -67,4 +67,13 @@ public class DanceClass
 
     [StringLength(255)]
     public string? ImageUrl3 { get; set; }
+
+    // Marks classes that require a comp team invite before enrolling
+    [Display(Name = "Competition Team Class")]
+    public bool IsCompetitionTeam { get; set; }
+
+    // Checks if the class name identifies it as an invite only class
+    [NotMapped]
+    public bool IsCompClass => !string.IsNullOrWhiteSpace(ClassName) &&
+                               ClassName.Contains("comp class", StringComparison.OrdinalIgnoreCase);
 }

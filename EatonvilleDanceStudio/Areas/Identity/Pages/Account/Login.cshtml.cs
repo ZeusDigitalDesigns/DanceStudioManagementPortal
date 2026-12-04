@@ -143,6 +143,7 @@ public class LoginModel(
 
                     if (roles.Contains("Parent"))
                     {
+                        HttpContext.Session.SetString("FreshCompLoginCheck", "1");
                         return RedirectToAction(
                             "Dashboard",
                             "Parent",
@@ -151,12 +152,15 @@ public class LoginModel(
 
                     if (roles.Contains("Dancer"))
                     {
+                        HttpContext.Session.SetString("FreshCompLoginCheck", "1");
+
                         return RedirectToAction(
                             "Dashboard",
                             "Dancer",
                             new { area = "" });
                     }
                 }
+
 
                 return LocalRedirect(returnUrl);
             }
