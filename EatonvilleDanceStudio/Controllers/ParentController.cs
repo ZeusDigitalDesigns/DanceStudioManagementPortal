@@ -583,8 +583,14 @@ public class ParentController(ApplicationDbContext context, UserManager<Applicat
     }
 
 
-    private string? ConsumeFreshLoginCompCongrats(IEnumerable<Dancer> dancers)
+    private string? ConsumeFreshLoginCompCongrats(
+        IEnumerable<Dancer> dancers)
     {
+        if (HttpContext.Features.Get<Microsoft.AspNetCore.Http.Features.ISessionFeature>() == null)
+        {
+            return null;
+        }
+
         string? loginFlag =
             HttpContext.Session.GetString("FreshCompLoginCheck");
 
