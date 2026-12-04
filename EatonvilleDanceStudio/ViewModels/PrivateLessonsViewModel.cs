@@ -23,10 +23,11 @@ public class PrivateLessonsViewModel
 
 public class PrivateLessonRequestInput
 {
-    [Required] [Range(1, int.MaxValue)] 
+    [Required]
+    [Range(1, int.MaxValue)]
     public int? DancerId { get; set; }
 
-    [Required] 
+    [Required]
     public string InstructorId { get; set; } = string.Empty;
 
     [Required]

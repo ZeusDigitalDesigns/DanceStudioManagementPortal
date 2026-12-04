@@ -44,7 +44,8 @@ public class ApplicationDbContext(
 
     // Tracks immutable fundraiser credit transactions per dancer
     public DbSet<FundraiserLedgerTransaction>
-        FundraiserLedgerTransactions { get; set; }
+        FundraiserLedgerTransactions
+    { get; set; }
 
     // Tracks instructor worked hours for payroll
     public DbSet<InstructorTimeLog> InstructorTimeLogs { get; set; }
@@ -72,7 +73,7 @@ public class ApplicationDbContext(
     public DbSet<Competition> Competitions { get; set; }
 
     public DbSet<CompetitionEntry> CompetitionEntries { get; set; }
-    
+
 
     /// <summary>
     /// Intercepts synchronous database saves to prevent modifying or

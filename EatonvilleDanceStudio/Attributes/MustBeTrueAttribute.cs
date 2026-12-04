@@ -5,7 +5,7 @@ namespace EatonvilleDanceStudio.Attributes
 {
     // Custom validation attribute to enforce a 
     // boolean is true, complete with client-side jQuery wiring.
-    public class MustBeTrueAttribute : ValidationAttribute, 
+    public class MustBeTrueAttribute : ValidationAttribute,
         IClientModelValidator
     {
         public override bool IsValid(object value)

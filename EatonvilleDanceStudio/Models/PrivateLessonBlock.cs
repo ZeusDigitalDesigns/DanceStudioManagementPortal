@@ -14,28 +14,28 @@ public class PrivateLessonBlock
 {
     [Key]
     public int Id { get; set; }
-    
+
     [Required]
     public string InstructorId { get; set; } = string.Empty;
-    
+
     [ForeignKey("InstructorId")]
     public ApplicationUser? Instructor { get; set; }
-    
+
     [Required]
     [DataType(DataType.Date)]
     public DateTime Date { get; set; }
-    
+
     [Required]
     [DataType(DataType.Time)]
     public TimeSpan StartTime { get; set; }
-    
+
     [Required]
     [DataType(DataType.Time)]
     public TimeSpan EndTime { get; set; }
-    
+
     // Flag to indicate if a parent has claimed this time slot
     public bool IsBooked { get; set; } = false;
-    
+
     //Optional: The name of the student who booked this time slot, can be null if open.
     [StringLength(100)]
     public string? StudentName { get; set; }

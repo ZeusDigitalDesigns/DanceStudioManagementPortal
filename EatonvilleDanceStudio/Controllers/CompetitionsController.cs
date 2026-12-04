@@ -87,7 +87,7 @@ namespace EatonvilleDanceStudio.Controllers
         [Authorize(Roles = "Director,Instructor")]
         public IActionResult Create()
         {
-            
+
             Competition model = new Competition
             {
                 IsStudioAttending = true
@@ -124,12 +124,12 @@ namespace EatonvilleDanceStudio.Controllers
             {
                 model.BrandColorHex = "#ff10f0";
             }
-            
+
             if (!model.FeeDueDate.HasValue)
             {
                 model.FeeDueDate = model.StartDate.AddDays(-14);
             }
-            
+
             context.Competitions.Add(model);
             await context.SaveChangesAsync();
 
@@ -319,8 +319,8 @@ namespace EatonvilleDanceStudio.Controllers
             }
             return View(competition);
         }
-        
-        
+
+
 
         // POST: /Competitions/ToggleFeatured/5
         /// <summary>
@@ -400,7 +400,7 @@ namespace EatonvilleDanceStudio.Controllers
                 "ClassName",
                 selectedClassId);
         }
-        
+
         /// <summary>
         /// Saves an uploaded competition banner or logo image to
         /// wwwroot/images/competitions and returns its relative URL.

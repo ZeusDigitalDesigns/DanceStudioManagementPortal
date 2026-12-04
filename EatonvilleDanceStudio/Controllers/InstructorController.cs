@@ -30,17 +30,17 @@ public class InstructorController(
         // Identify current logged in Instructor
         string? userId = userManager.GetUserId(User);
         if (userId == null) return Unauthorized();
-        
+
         ApplicationUser? instructor = await userManager.FindByIdAsync(userId);
         if (instructor == null) return NotFound();
-        
+
         // Fetch all classes assigned to this Instructor
         List<DanceClass> assignedClasses = await context.DanceClasses
             .Where(c => c.InstructorId == userId)
             .ToListAsync();
 
         string today = DateTime.Today.DayOfWeek.ToString();
-        
+
         // Fetch upcoming private lesson slots today or in the future
         List<PrivateLessonBlock> privateLessons = await context
             .PrivateLessonBlocks
@@ -55,18 +55,18 @@ public class InstructorController(
             .OrderByDescending(t => t.Date)
             .Take(10)
             .ToListAsync();
-        
+
         // Fill the ViewModel buckets
         InstructorDashboardViewModel viewModel = new InstructorDashboardViewModel
         {
             Instructor = instructor,
             AssignedClasses = assignedClasses,
-            
+
             TodaysSchedule = assignedClasses
                 .Where(c => c.DayOfWeek == today)
                 .OrderBy(c => c.StartTime)
                 .ToList(),
-            
+
             UpcomingSchedule = assignedClasses
                 .Where(c => c.DayOfWeek != today)
                 .OrderBy(c => c.DayOfWeek)
@@ -76,10 +76,10 @@ public class InstructorController(
             PrivateLessons = privateLessons,
             RecentTimeLogs = recentLogs
         };
-        
+
         return View(viewModel);
     }
-    
+
     // POST: /Instructor/LogHours
     /// <summary>
     /// Logs instructor work hours and submits them for approval by the director.
@@ -101,24 +101,24 @@ public class InstructorController(
                 Date = model.NewLog.Date,
                 Hours = model.NewLog.Hours,
                 Description = model.NewLog.Description,
-                IsApproved = false 
+                IsApproved = false
             };
 
             context.InstructorTimeLogs.Add(timeLog);
             await context.SaveChangesAsync();
-            
-            TempData["SuccessMessage"] = 
+
+            TempData["SuccessMessage"] =
                 "Hours successfully logged and sent to Director for approval.";
         }
         else
         {
-            TempData["ErrorMessage"] = 
+            TempData["ErrorMessage"] =
                 "Please enter a valid date and hours worked.";
         }
 
         return RedirectToAction(nameof(Dashboard));
     }
-    
+
     // POST: /Instructor/AddPrivateLesson
     /// <summary>
     /// Creates a new private lesson block for the instructor and stores it in the database
@@ -136,7 +136,7 @@ public class InstructorController(
         if (userId == null) return Unauthorized();
 
         bool isValidDate = model.NewLessonBlock.Date >= DateTime.Today;
-        bool isValidTime = model.NewLessonBlock.StartTime 
+        bool isValidTime = model.NewLessonBlock.StartTime
                            < model.NewLessonBlock.EndTime;
 
         if (isValidDate && isValidTime)
@@ -152,12 +152,12 @@ public class InstructorController(
 
             context.PrivateLessonBlocks.Add(block);
             await context.SaveChangesAsync();
-            
+
             TempData["SuccessMessage"] = "Private lesson block opened!";
         }
         else
         {
-            TempData["ErrorMessage"] = 
+            TempData["ErrorMessage"] =
                 "Invalid date/time range. Start time must be before end time.";
         }
 
@@ -188,7 +188,7 @@ public class InstructorController(
 
         Dictionary<int, AttendanceRecord> existingRecords = await context
             .AttendanceRecords
-            .Where(a => a.Enrollment!.DanceClassId == id 
+            .Where(a => a.Enrollment!.DanceClassId == id
                         && a.Date == selectedDate)
             .ToDictionaryAsync(a => a.EnrollmentId);
 
@@ -199,7 +199,7 @@ public class InstructorController(
             if (existingRecords.TryGetValue(
                 enrollment.Id, out AttendanceRecord? existingRecord))
             {
-                existingRecord.Enrollment = enrollment; 
+                existingRecord.Enrollment = enrollment;
                 attendanceList.Add(existingRecord);
             }
             else
@@ -207,7 +207,7 @@ public class InstructorController(
                 attendanceList.Add(new AttendanceRecord
                 {
                     EnrollmentId = enrollment.Id,
-                    Enrollment = enrollment, 
+                    Enrollment = enrollment,
                     Date = selectedDate,
                     Status = "Present"
                 });
@@ -248,15 +248,18 @@ public class InstructorController(
                 context.AttendanceRecords.Add(record);
             }
         }
-        
+
         await context.SaveChangesAsync();
         TempData["SuccessMessage"] = "Attendance successfully saved!";
-        
-        return RedirectToAction(nameof(Roster), 
-            new { id = model.DanceClass.Id, 
-                  date = model.ClassDate.ToString("yyyy-MM-dd") });
+
+        return RedirectToAction(nameof(Roster),
+            new
+            {
+                id = model.DanceClass.Id,
+                date = model.ClassDate.ToString("yyyy-MM-dd")
+            });
     }
-    
+
     // GET: /Instructor/Board/{id}
     /// <summary>
     /// Displays the board view for a specific dance class, including announcements and pagination.
@@ -274,10 +277,10 @@ public class InstructorController(
 
         if (danceClass == null) return NotFound();
 
-        int pageSize = 5; 
+        int pageSize = 5;
         int totalPosts = await context.ClassAnnouncements
             .CountAsync(a => a.DanceClassId == id);
-            
+
         int totalPages = (int)Math.Ceiling(totalPosts / (double)pageSize);
         if (totalPages == 0) totalPages = 1;
 
@@ -299,7 +302,7 @@ public class InstructorController(
 
         return View(viewModel);
     }
-    
+
     // POST: /Instructor/PostAnnouncement
     /// <summary>
     /// Handles the posting of a new announcement for a specific dance class.
@@ -316,16 +319,16 @@ public class InstructorController(
     {
         string? userId = userManager.GetUserId(User);
         if (userId == null) return Unauthorized();
-        
+
         DanceClass? danceClass = await context.DanceClasses
-            .FirstOrDefaultAsync(c => c.Id == model.NewAnnouncement.DanceClassId 
+            .FirstOrDefaultAsync(c => c.Id == model.NewAnnouncement.DanceClassId
                                       && c.InstructorId == userId);
-        
+
         if (danceClass != null)
         {
             ClassAnnouncement safeAnnouncement = new ClassAnnouncement
             {
-                DanceClassId = danceClass.Id, 
+                DanceClassId = danceClass.Id,
                 Title = model.NewAnnouncement.Title,
                 Message = model.NewAnnouncement.Message,
                 DatePosted = DateTime.Now
@@ -333,12 +336,12 @@ public class InstructorController(
 
             context.ClassAnnouncements.Add(safeAnnouncement);
             await context.SaveChangesAsync();
-            
+
             TempData["SuccessMessage"] = "Announcement successfully posted!";
         }
         else
         {
-            TempData["ErrorMessage"] = 
+            TempData["ErrorMessage"] =
                 "You do not have permission to post for this class";
         }
 

@@ -6,6 +6,6 @@ public class AddDancer : PageModel
 {
     public void OnGet()
     {
-        
+
     }
 }

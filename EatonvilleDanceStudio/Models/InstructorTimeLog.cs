@@ -32,8 +32,8 @@ public class InstructorTimeLog
 
     [StringLength(200)]
     [Display(Name = "Notes / Description")]
-    public string? Description { get; set; } 
+    public string? Description { get; set; }
 
     // The Director will flip this to true when they run payroll
-    public bool IsApproved { get; set; } = false; 
+    public bool IsApproved { get; set; } = false;
 }

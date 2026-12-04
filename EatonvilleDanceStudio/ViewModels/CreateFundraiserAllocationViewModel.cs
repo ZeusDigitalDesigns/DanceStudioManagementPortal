@@ -30,12 +30,12 @@ namespace EatonvilleDanceStudio.ViewModels
     {
         [Required]
         [StringLength(120)]
-        public string EventName { get; set; } 
+        public string EventName { get; set; }
             = string.Empty;
 
         [Required]
         [DataType(DataType.Date)]
-        public DateTime EventDate { get; set; } 
+        public DateTime EventDate { get; set; }
             = DateTime.Today;
 
         [Required]
@@ -47,10 +47,10 @@ namespace EatonvilleDanceStudio.ViewModels
         public decimal Expenses { get; set; }
 
         [Required]
-        public AllocationMode SplitMode { get; set; } 
+        public AllocationMode SplitMode { get; set; }
             = AllocationMode.EqualSplit;
 
-        public List<DancerAllocationInputViewModel> Allocations { get; set; } 
+        public List<DancerAllocationInputViewModel> Allocations { get; set; }
             = new List<DancerAllocationInputViewModel>();
     }
 }

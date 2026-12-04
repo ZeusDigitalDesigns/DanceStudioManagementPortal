@@ -28,7 +28,7 @@ public class DancerController(ApplicationDbContext context, UserManager<Applicat
     {
         string? userId = userManager.GetUserId(User);
         if (userId == null) return Unauthorized();
-        
+
         //Fetch the Dancer Profile
         Dancer? dancer = await context.Dancers
             .Include(d => d.Enrollments)
@@ -39,10 +39,10 @@ public class DancerController(ApplicationDbContext context, UserManager<Applicat
         {
             return NotFound("Dancer profile not found. Please contact the studio director.");
         }
-        
+
         return View(dancer);
-    
-        
+
+
         // TODO: Fetch Video Vault links
     }
 }

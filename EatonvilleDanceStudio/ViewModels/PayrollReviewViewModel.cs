@@ -19,14 +19,14 @@ public class PayrollReviewViewModel
     [DataType(DataType.Date)]
     [Display(Name = "Start Date")]
     public DateTime StartDate { get; set; }
-    
+
     [DataType(DataType.Date)]
     [Display(Name = "End Date")]
     public DateTime EndDate { get; set; }
-    
+
     public List<InstructorTimeLog> TimeLogs { get; set; } = new List<InstructorTimeLog>();
 
-    
+
     // Calculates the total hours worked by instructors within the specified date range
     public decimal TotalHours => TimeLogs.Sum(t => t.Hours);
 }

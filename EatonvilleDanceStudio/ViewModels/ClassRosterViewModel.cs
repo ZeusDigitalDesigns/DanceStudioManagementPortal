@@ -12,10 +12,10 @@ public class ClassRosterViewModel
 {
     // The specific class we are viewing
     public required DanceClass DanceClass { get; set; }
-    
+
     // The date for this specific attendance sheet
     public DateTime ClassDate { get; set; } = DateTime.Today;
-    
+
     // A list containing an attendance record for every enrolled dancer
     public List<AttendanceRecord> AttendanceList { get; set; } = new();
 }

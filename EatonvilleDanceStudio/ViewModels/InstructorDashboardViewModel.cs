@@ -15,16 +15,16 @@ public class InstructorDashboardViewModel
     public List<DanceClass> AssignedClasses { get; set; } = new();
     public List<DanceClass> TodaysSchedule { get; set; } = new();
     public List<DanceClass> UpcomingSchedule { get; set; } = new();
-    
+
     // A blank log used to bind the form inputs
     public InstructorTimeLog NewLog { get; set; } = new();
-    
+
     // A history of the instructor's recently logged hours
     public List<InstructorTimeLog> RecentTimeLogs { get; set; } = new();
-    
+
     // For submitting a new open time slot
     public PrivateLessonBlock NewLessonBlock { get; set; } = new();
-    
+
     // A list of upcoming private lesson blocks, both booked and open.
     public List<PrivateLessonBlock> PrivateLessons { get; set; } = new();
 }
