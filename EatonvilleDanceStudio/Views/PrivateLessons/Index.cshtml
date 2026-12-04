@@ -1,9 +1,8 @@
-@model IEnumerable<EatonvilleDanceStudio.Models.PrivateLessonBlock>
+@model EatonvilleDanceStudio.ViewModels.PrivateLessonsViewModel
 @{
     ViewData["Title"] = "Private Lessons";
 }
 
-<!-- Summary: Public overview of 1-on-1 coaching and open lesson blocks -->
 <div class="eds-community-board mb-4">
     <span class="badge rounded-pill mb-2"
           style="background-color: #ff10f0; color: #fff;">
@@ -11,20 +10,132 @@
     </span>
     <h2 class="fw-bold text-white mb-2">Private Lessons</h2>
     <p class="text-light opacity-75 mb-0">
-        Focused individual coaching for competition routines, audition prep,
-        and skill building with Eatonville Dance Studio instructors.
+        Our instructors offer supportive, one-on-one coaching in technique,
+        choreography, and audition preparation. Private sessions are available
+        to dancers registered with Eatonville Dance Studio.
     </p>
 </div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success" role="status">
+        @TempData["SuccessMessage"]
+    </div>
+}
+
+@if (!Model.IsParent && !Model.IsAuthenticated)
+{
+    <div class="eds-community-board mb-4">
+        <h4 class="fw-bold text-white">Interested in a private session?</h4>
+        <p class="text-light opacity-75">
+            One-on-one sessions are for registered dancers. Register your
+            family to get started, then contact an instructor through your
+            parent account.
+        </p>
+        <a asp-area="Identity"
+           asp-page="/Account/Register"
+           class="btn btn-eds-neon fw-bold">
+            Register your family
+        </a>
+    </div>
+}
+else if (!Model.IsParent || !Model.IsApprovedParent)
+{
+    <div class="alert alert-info mb-4" role="status">
+        Private session requests are available to parents with an approved
+        family account and registered dancers.
+    </div>
+}
+else if (Model.DancerOptions.Count == 0)
+{
+    <div class="alert alert-info mb-4" role="status">
+        Add a dancer to your approved family account before requesting a
+        private session.
+    </div>
+}
+else if (Model.InstructorOptions.Count == 0)
+{
+    <div class="alert alert-info mb-4" role="status">
+        No instructors are currently available to receive text requests.
+        Please contact the studio for help.
+    </div>
+}
+else
+{
+    <div class="eds-community-board mb-4">
+        <h4 class="fw-bold mb-3" style="color: #ff10f0;">
+            Request a Private Session
+        </h4>
+        <p class="text-light opacity-75">
+            Choose an instructor and dancer, then tell them what your dancer
+            would like help with. We’ll text your request to the instructor.
+        </p>
+
+        <form asp-controller="PrivateLessons"
+              asp-action="SubmitRequest"
+              method="post">
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger mb-3"></div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Request.DancerId"
+                           class="form-label text-light">
+                        Registered dancer
+                    </label>
+                    <select asp-for="Request.DancerId"
+                            asp-items="Model.DancerOptions"
+                            class="form-select">
+                        <option value="">Choose a dancer</option>
+                    </select>
+                    <span asp-validation-for="Request.DancerId"
+                          class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Request.InstructorId"
+                           class="form-label text-light">
+                        Instructor
+                    </label>
+                    <select asp-for="Request.InstructorId"
+                            asp-items="Model.InstructorOptions"
+                            class="form-select">
+                        <option value="">Choose an instructor</option>
+                    </select>
+                    <span asp-validation-for="Request.InstructorId"
+                          class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Request.Reason"
+                           class="form-label text-light">
+                        What would your dancer like help with?
+                    </label>
+                    <textarea asp-for="Request.Reason"
+                              class="form-control"
+                              rows="3"
+                              placeholder="For example: prepare for an upcoming audition or work on turns."
+                              required></textarea>
+                    <span asp-validation-for="Request.Reason"
+                          class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <button type="submit"
+                            class="btn btn-eds-neon fw-bold">
+                        Text Instructor
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+}
 
 <div class="eds-community-board">
     <h4 class="fw-bold mb-3" style="color: #ff10f0;">
         Open Availability Blocks
     </h4>
 
-    @if (Model != null && Model.Any())
+    @if (Model.OpenBlocks.Count > 0)
     {
         <div class="row g-3">
-            @foreach (PrivateLessonBlock block in Model)
+            @foreach (PrivateLessonBlock block in Model.OpenBlocks)
             {
                 string instructorLabel =
                     block.Instructor?.UserName ?? "Studio Instructor";
