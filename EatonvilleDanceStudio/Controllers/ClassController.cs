@@ -30,10 +30,39 @@ public class ClassController(ApplicationDbContext context, UserManager<Applicati
             .OrderBy(c => c.ClassName)
             .ToListAsync();
 
+        List<DanceClass> competitionClasses = classes
+            .Where(IsCompetitionTeamClass)
+            .ToList();
+        int[] dancerIds = myDancers.Select(dancer => dancer.Id).ToArray();
+        int[] competitionClassIds = competitionClasses
+            .Select(danceClass => danceClass.Id)
+            .ToArray();
+        bool isCompetitionTeamMember =
+            isApprovedParent &&
+            dancerIds.Length > 0 &&
+            competitionClassIds.Length > 0 &&
+            await context.Enrollments.AnyAsync(enrollment =>
+                dancerIds.Contains(enrollment.DancerId) &&
+                competitionClassIds.Contains(enrollment.DanceClassId) &&
+                enrollment.Status == "Enrolled");
+        bool showCompetitionClasses =
+            isCompetitionTeamMember ||
+            (User.Identity?.IsAuthenticated == true &&
+             !User.IsInRole("Parent"));
+
         ClassBrowseViewModel viewModel = new ClassBrowseViewModel
         {
             AvailableClasses = classes,
             MyDancers = myDancers,
+            RecreationalClasses = classes
+                .Where(danceClass => !IsCompetitionTeamClass(danceClass))
+                .ToList(),
+            CompetitionClasses = showCompetitionClasses
+                ? competitionClasses
+                : new List<DanceClass>(),
+            ShowCompetitionTeamPromotion =
+                User.Identity?.IsAuthenticated != true,
+            IsCompetitionTeamMember = isCompetitionTeamMember,
             IsApprovedParent = isApprovedParent
         };
 
@@ -61,6 +90,20 @@ public class ClassController(ApplicationDbContext context, UserManager<Applicati
         }
 
         (List<Dancer> myDancers, bool isApprovedParent) = await ResolveParentEnrollmentContextAsync();
+        bool isCompetitionTeamClass = IsCompetitionTeamClass(danceClass);
+        bool canViewCompetitionClass =
+            User.IsInRole("Director") || User.IsInRole("Instructor");
+        if (isCompetitionTeamClass &&
+            User.IsInRole("Parent") &&
+            await IsCompetitionTeamMemberAsync(myDancers, isApprovedParent))
+        {
+            canViewCompetitionClass = true;
+        }
+
+        if (isCompetitionTeamClass && !canViewCompetitionClass)
+        {
+            return NotFound();
+        }
 
         ClassDetailsViewModel viewModel = new ClassDetailsViewModel
         {
@@ -70,6 +113,40 @@ public class ClassController(ApplicationDbContext context, UserManager<Applicati
         };
 
         return View(viewModel);
+    }
+
+    private async Task<bool> IsCompetitionTeamMemberAsync(
+        List<Dancer> dancers,
+        bool isApprovedParent)
+    {
+        if (!isApprovedParent || dancers.Count == 0)
+        {
+            return false;
+        }
+
+        int[] dancerIds = dancers.Select(dancer => dancer.Id).ToArray();
+        int[] competitionClassIds = await context.DanceClasses
+            .Where(danceClass =>
+                danceClass.Description != null &&
+                danceClass.Description.Contains("Competition team class"))
+            .Select(danceClass => danceClass.Id)
+            .ToArrayAsync();
+        if (competitionClassIds.Length == 0)
+        {
+            return false;
+        }
+
+        return await context.Enrollments.AnyAsync(enrollment =>
+            enrollment.Status == "Enrolled" &&
+            dancerIds.Contains(enrollment.DancerId) &&
+            competitionClassIds.Contains(enrollment.DanceClassId));
+    }
+
+    private static bool IsCompetitionTeamClass(DanceClass danceClass)
+    {
+        return danceClass.Description?.Contains(
+            "Competition team class",
+            StringComparison.OrdinalIgnoreCase) == true;
     }
 
     private async Task<(List<Dancer> MyDancers, bool IsApprovedParent)> ResolveParentEnrollmentContextAsync()
@@ -116,7 +193,6 @@ public class ClassController(ApplicationDbContext context, UserManager<Applicati
     /// <param name="dancerId">The unique identifier of the dancer to be enrolled.</param>
     /// <returns>An IActionResult that redirects to the index page with a success or error message,
     /// or an error response if the operation fails validation checks or encounters an issue.</returns>
-
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Enroll(int classId, int dancerId)

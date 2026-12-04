@@ -112,15 +112,32 @@
                 <h4 class="fw-bold mb-2" style="color: #ff10f0;">
                     Dance Classes
                 </h4>
-                <p class="text-light opacity-75 flex-grow-1">
-                    High-energy Hip-Hop, classical Ballet, Acro, Jazz,
-                    and Contemporary taught in a supportive, technique-first
-                    environment.
-                </p>
-                <a asp-controller="Class" asp-action="Index"
-                   class="btn btn-eds-neon w-100 mt-2 fw-bold">
-                    Browse Class Schedule
-                </a>
+                @if (User.IsInRole("Parent"))
+                {
+                    <p class="text-light opacity-75 flex-grow-1">
+                        Browse recreational Hip-Hop, Ballet, Acro, Jazz, and
+                        Contemporary classes. Competition-team families can
+                        also view their team schedule.
+                    </p>
+                    <a asp-controller="Class"
+                       asp-action="Index"
+                       class="btn btn-eds-neon w-100 mt-2 fw-bold">
+                        View Your Class Options
+                    </a>
+                }
+                else
+                {
+                    <p class="text-light opacity-75 flex-grow-1">
+                        Explore recreational Hip-Hop, Ballet, Acro, Jazz, and
+                        Contemporary classes. Our competition team is
+                        invite-only.
+                    </p>
+                    <a asp-controller="Class"
+                       asp-action="Index"
+                       class="btn btn-eds-neon w-100 mt-2 fw-bold">
+                        Browse Recreational Classes
+                    </a>
+                }
             </div>
         </div>
     </div>
