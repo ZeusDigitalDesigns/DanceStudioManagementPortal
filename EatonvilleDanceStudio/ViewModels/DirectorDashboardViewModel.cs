@@ -13,28 +13,28 @@ namespace EatonvilleDanceStudio.ViewModels;
 /// </remarks>
 public class DirectorDashboardViewModel
 {
-    
+
     // Holds everything that is pending or late
     public List<Invoice> ActiveInvoices { get; set; } = new List<Invoice>();
-    
+
     // Holds a quick reference of the most recently paid
     public List<Invoice> RecentPaidInvoices { get; set; } = new List<Invoice>();
-    
+
     // Tracking studio wide revenue
     public decimal TotalOutstanding { get; set; }
     public decimal TotalPastDue { get; set; }
     public decimal RevenueThisMonth { get; set; }
-    
+
     // Holds the upcoming schedule for the calendar widget
     public List<StudioEvent> UpcomingEvents { get; set; } = new List<StudioEvent>();
-    
+
     public List<EatonvilleDanceStudio.Models.CostumeOrder> CostumeOrders { get; set; } = new List<EatonvilleDanceStudio.Models.CostumeOrder>();
-    
+
     public string CostumeFilter { get; set; } = "all";
-    
+
     public int TotalCostumeOrders { get; set; }
-    
+
     public int PaidOrOrderedCostumeCount { get; set; }
-    
+
     public int PendingCostumeCount { get; set; }
 }

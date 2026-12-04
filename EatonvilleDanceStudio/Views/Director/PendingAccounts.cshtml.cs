@@ -6,6 +6,6 @@ public class PendingAccounts : PageModel
 {
     public void OnGet()
     {
-        
+
     }
 }

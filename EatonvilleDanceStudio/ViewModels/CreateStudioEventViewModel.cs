@@ -47,14 +47,14 @@ namespace EatonvilleDanceStudio.ViewModels
         public string? InstructorId { get; set; }
 
         // Dropdown Lists for the UI 
-        
-        public List<SelectListItem> InstructorsList { get; set; } 
+
+        public List<SelectListItem> InstructorsList { get; set; }
             = new List<SelectListItem>();
-        
-        public List<SelectListItem> EventTypesList { get; set; } 
+
+        public List<SelectListItem> EventTypesList { get; set; }
             = new List<SelectListItem>();
-            
-        public List<SelectListItem> RoomsList { get; set; } 
+
+        public List<SelectListItem> RoomsList { get; set; }
             = new List<SelectListItem>();
     }
 }

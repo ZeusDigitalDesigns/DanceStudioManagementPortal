@@ -12,13 +12,13 @@ public class CostumeOrder
     // Which dancer is this for?
     [Required]
     public int DancerId { get; set; }
-    
+
     public Dancer? Dancer { get; set; }
 
     // Which class is this costume associated with?
     [Required]
     public int DanceClassId { get; set; }
-    
+
     public DanceClass? DanceClass { get; set; }
 
     [Required]
@@ -36,14 +36,14 @@ public class CostumeOrder
     public decimal Price { get; set; }
 
     // --- Lifecycle Tracking ---
-    
+
     [Display(Name = "Payment Status.")]
     public string PaymentStatus { get; set; } = "Unpaid"; // Unpaid, Paid
 
     // Statuses: Not Ordered, Ordered, Shipped, Received at Studio, Handed Out
     [Display(Name = "Order Status.")]
-    public string OrderStatus { get; set; } = "Not Ordered"; 
-    
+    public string OrderStatus { get; set; } = "Not Ordered";
+
 
     [Display(Name = "Expected Delivery.")]
     public DateTime? ExpectedDeliveryDate { get; set; }
@@ -53,7 +53,7 @@ public class CostumeOrder
 
     [Display(Name = "Binding Readiness Confirmed.")]
     public bool IsBindingConfirmed { get; set; } = false;
-    
+
     [Display(Name = "Date Confirmed by Parent.")]
     public DateTime? ConfirmedAt { get; set; }
 }

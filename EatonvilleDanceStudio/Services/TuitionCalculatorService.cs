@@ -9,7 +9,7 @@ public class TuitionCalculatorService : ITuitionCalculatorService
     public decimal CalculateMonthlyTuition(ParentProfile parent, List<Dancer> dancers)
     {
         decimal grossTuition = 0m;
-        
+
         //calculate the raw gross tuition from all active classes
         foreach (Dancer dancer in dancers)
         {
@@ -21,14 +21,14 @@ public class TuitionCalculatorService : ITuitionCalculatorService
                 }
             }
         }
-        
+
         // If they don't have classes, bail early
         if (grossTuition == 0m) return 0m;
-        
+
         // Calculate the Multi-Child Discount (Max 25%)
         decimal childDiscountRate = 0m;
         int activeChildCount = dancers.Count;
-        
+
         if (activeChildCount == 2) childDiscountRate = 0.10m;
         else if (activeChildCount == 3) childDiscountRate = 0.15m;
         else if (activeChildCount == 4) childDiscountRate = 0.20m;

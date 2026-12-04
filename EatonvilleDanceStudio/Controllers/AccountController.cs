@@ -38,9 +38,9 @@ namespace EatonvilleDanceStudio.Controllers
                     LastName = "Kimball",
                     AccountStatus = "Approved"
                 };
-        
+
                 IdentityResult result = await userManager.CreateAsync(
-                    user, 
+                    user,
                     model.Password);
 
                 if (result.Succeeded)
@@ -114,7 +114,7 @@ namespace EatonvilleDanceStudio.Controllers
             {
                 user.PhoneNumber = model.PhoneNumber;
                 var result = await userManager.UpdateAsync(user);
-                
+
                 if (!result.Succeeded)
                 {
                     foreach (var error in result.Errors)

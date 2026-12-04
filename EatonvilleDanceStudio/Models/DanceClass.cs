@@ -17,7 +17,7 @@ public class DanceClass
 
     [Required, StringLength(100), Display(Name = "Class Name")]
     public required string ClassName { get; set; }
-    
+
     [StringLength(500)]
     public string? Description { get; set; }
 
@@ -32,7 +32,7 @@ public class DanceClass
 
     [Required, Display(Name = "Class Capacity")]
     public int Capacity { get; set; }
-    
+
     // Scheduling Details 
 
     [StringLength(15), Display(Name = "Day of Week")]
@@ -43,28 +43,28 @@ public class DanceClass
 
     [Required, DataType(DataType.Time), Display(Name = "End Time")]
     public TimeSpan EndTime { get; set; }
-    
+
     // Navigation Properties
-    
+
     // Links the class to a specific instructor
     public string? InstructorId { get; set; }
-    
+
     [System.ComponentModel.DataAnnotations.Schema.ForeignKey("InstructorId")]
     public ApplicationUser? Instructor { get; set; }
-    
+
     [Required]
     [Column(TypeName = "decimal(18,2)")]
     [Display(Name = "Monthly Cost")]
     public decimal MonthlyCost { get; set; }
-    
+
     public ICollection<Enrollment> Enrollments { get; set; } = new List<Enrollment>();
-    
+
     [StringLength(255)]
     public string? ImageUrl1 { get; set; }
-    
+
     [StringLength(255)]
     public string? ImageUrl2 { get; set; }
-    
+
     [StringLength(255)]
     public string? ImageUrl3 { get; set; }
 }

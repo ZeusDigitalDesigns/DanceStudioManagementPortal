@@ -14,7 +14,7 @@ namespace EatonvilleDanceStudio.Controllers;
 /// This includes retrieving and managing parent profiles, associated dancers, and their enrollments.
 /// </summary>
 
-[Authorize(Roles = "Parent")] 
+[Authorize(Roles = "Parent")]
 public class ParentController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
     : Controller
 {
@@ -36,7 +36,7 @@ public class ParentController(ApplicationDbContext context, UserManager<Applicat
         {
             return NotFound("Parent profile not found. Please contact the studio.");
         }
-        
+
         bool hasSignedWaiver = await context.LegalWaivers
             .AnyAsync(w => w.ParentProfileId == profile.Id && w.Season == "2026-2027");
 
@@ -57,8 +57,8 @@ public class ParentController(ApplicationDbContext context, UserManager<Applicat
         List<Enrollment> enrolledClasses = await context.Enrollments
             .Include(e => e.DanceClass)
             .Include(e => e.Dancer)
-            .Where(e => dancerIds.Contains(e.DancerId)) 
-            .OrderBy(e => e.DanceClass.DayOfWeek)       
+            .Where(e => dancerIds.Contains(e.DancerId))
+            .OrderBy(e => e.DanceClass.DayOfWeek)
             .ToListAsync();
 
         // Calculate Financials based on LedgerEntry schema
@@ -73,23 +73,23 @@ public class ParentController(ApplicationDbContext context, UserManager<Applicat
 
         // Since payments are already negative, we just sum everything together to get the outstanding balance!
         decimal calculatedBalance = allEntries.Sum(l => l.Amount);
-        
+
         // Fetch Direct Messages & Studio Blasts for this Parent
         List<StudioMessage> messages = await context.StudioMessages
             .Include(m => m.Sender) // <-- ADD THIS LINE!
             .Where(m => m.ReceiverId == userId || m.ReceiverId == null)
             .OrderByDescending(m => m.SentAt)
-            .Take(5) 
+            .Take(5)
             .ToListAsync();
-        
-        List<CostumeOrder> costumeOrders = await context.CostumeOrders 
+
+        List<CostumeOrder> costumeOrders = await context.CostumeOrders
             .Include(c => c.Dancer)
             .Include(c => c.DanceClass)
             .Where(c => dancerIds.Contains(c.DancerId))
             .OrderBy(c => c.Dancer!.FirstName)
             .ThenBy(c => c.DanceClass!.ClassName)
             .ToListAsync();
-        
+
         // Build the ViewModel (Only declared once)
         ParentDashboardViewModel viewModel = new ParentDashboardViewModel
         {
@@ -105,7 +105,7 @@ public class ParentController(ApplicationDbContext context, UserManager<Applicat
 
         return View(viewModel);
     }
-    
+
     // POST: /Parent/SendMessage
     /// <summary>
     /// Sends a message from the currently logged-in parent to the specified recipient.
@@ -125,23 +125,23 @@ public class ParentController(ApplicationDbContext context, UserManager<Applicat
         string? userId = userManager.GetUserId(User);
         if (userId == null) return Unauthorized();
 
-        if (!string.IsNullOrWhiteSpace(receiverId) && 
+        if (!string.IsNullOrWhiteSpace(receiverId) &&
             !string.IsNullOrWhiteSpace(body))
         {
             StudioMessage reply = new StudioMessage
             {
                 SenderId = userId,
                 ReceiverId = receiverId,
-                Subject = subject.StartsWith("Re:") 
+                Subject = subject.StartsWith("Re:")
                     ? subject : "Re: " + subject,
                 Body = body,
                 SentAt = DateTime.Now,
                 IsRead = false
             };
-            
+
             context.StudioMessages.Add(reply);
             await context.SaveChangesAsync();
-            
+
             TempData["SuccessMessage"] = "Message sent successfully!";
         }
         else
@@ -178,8 +178,8 @@ public class ParentController(ApplicationDbContext context, UserManager<Applicat
         // Now we compare the integer ParentProfileId to our profile.Id
         bool isEnrolled = await context.Enrollments
             .Include(e => e.Dancer)
-            .AnyAsync(e => e.DanceClassId == id && 
-                           e.Dancer != null && 
+            .AnyAsync(e => e.DanceClassId == id &&
+                           e.Dancer != null &&
                            e.Dancer.ParentProfileId == profile.Id);
 
         if (!isEnrolled)
@@ -251,7 +251,7 @@ public class ParentController(ApplicationDbContext context, UserManager<Applicat
 
         return View(input);
     }
-    
+
     // GET: /Parent/SignWaiver
     /// <summary>
     /// Displays the legal waiver signing form for the current parent with a preconfigured season and waiver type.
@@ -273,7 +273,7 @@ public class ParentController(ApplicationDbContext context, UserManager<Applicat
         LegalWaiver newWaiver = new LegalWaiver
         {
             ParentProfileId = profile.Id,
-            Season = "2026-2027", 
+            Season = "2026-2027",
             WaiverType = "Master Liability, Medical & Photo Release"
         };
 
@@ -309,7 +309,7 @@ public class ParentController(ApplicationDbContext context, UserManager<Applicat
 
         return View(model);
     }
-    
+
     // GET: /Parent/MedicalRoster
     /// <summary>
     /// Retrieves the current parent's dancer roster for viewing and managing medical information.
@@ -343,7 +343,7 @@ public class ParentController(ApplicationDbContext context, UserManager<Applicat
     {
         Dancer? dancer = await context.Dancers.FindAsync(id);
         if (dancer == null) return NotFound();
-        
+
         return View(dancer);
     }
 
@@ -372,10 +372,10 @@ public class ParentController(ApplicationDbContext context, UserManager<Applicat
         existingDancer.CarriesInhaler = model.CarriesInhaler;
 
         await context.SaveChangesAsync();
-        
+
         return RedirectToAction(nameof(MedicalRoster));
     }
-    
+
     // GET: /Parent/EditDancer/{id}
     /// <summary>
     /// Displays the edit form for a dancer associated with the current parent profile.
@@ -529,7 +529,7 @@ public class ParentController(ApplicationDbContext context, UserManager<Applicat
 
         return RedirectToAction(nameof(Dashboard));
     }
-    
+
     //POST: /Parent/UpdateCostumeStatus
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -576,8 +576,8 @@ public class ParentController(ApplicationDbContext context, UserManager<Applicat
 
         TempData["SuccessMessage"] = $"Updated {order.Dancer?.FirstName}'s " +
                                      $"{order.CostumeName} status to '{orderStatus}'.";
-        
+
         return RedirectToAction(nameof(Dashboard));
     }
-    
+
 }

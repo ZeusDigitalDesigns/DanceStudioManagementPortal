@@ -126,7 +126,7 @@ public class DirectorController(
             // Send the boss back to the dashboard
             return RedirectToAction("ManageUsers");
         }
-        
+
         // If form fails validation, reload the dropdown to prevent crashes
         List<ApplicationUser> users =
             await userManager.Users.ToListAsync();
@@ -238,7 +238,7 @@ public class DirectorController(
         {
             viewModel.CostumeOrders = allOrders;
         }
-        
+
         return View(viewModel);
     }
 
@@ -414,10 +414,10 @@ public class DirectorController(
     {
         // Fetch all users specifically assigned to the Instructor role
         var instructors = await userManager.GetUsersInRoleAsync("Instructor");
-        
+
         ViewBag.Instructors = new SelectList(
             instructors.Select(i => new { i.Id, FullName = i.FirstName + " " + i.LastName })
-                .OrderBy(i => i.FullName), 
+                .OrderBy(i => i.FullName),
             "Id", "FullName");
 
         // FIX: Just return the empty View. ASP.NET will handle the empty form bindings automatically!
@@ -461,19 +461,19 @@ public class DirectorController(
 
             context.DanceClasses.Add(model);
             await context.SaveChangesAsync();
-            return RedirectToAction(nameof(ManageUsers)); 
+            return RedirectToAction(nameof(ManageUsers));
         }
 
         // Repopulate dropdown if validation fails
         var instructors = await userManager.GetUsersInRoleAsync("Instructor");
         ViewBag.Instructors = new SelectList(
             instructors.Select(i => new { i.Id, FullName = i.FirstName + " " + i.LastName })
-                       .OrderBy(i => i.FullName), 
+                       .OrderBy(i => i.FullName),
             "Id", "FullName", model.InstructorId);
 
         return View(model);
     }
-    
+
     // POST: /Director/DeleteEvent
     /// <summary>
     /// Deletes a specified studio event based on its unique identifier.
@@ -671,7 +671,7 @@ public class DirectorController(
             StartDate = start,
             EndDate = end
         };
-        
+
         // Fetch logs within the date range, include the Instructor Data so we have their names
         // Assumes your DbSet in ApplicationDBContext is named InstructorTimeLogs
         viewModel.TimeLogs = await context.InstructorTimeLogs
@@ -680,10 +680,10 @@ public class DirectorController(
             .OrderByDescending(t => t.Date)
             .ThenBy(t => t.Instructor!.LastName)
             .ToListAsync();
-        
+
         return View(viewModel);
     }
-    
+
     //GET
     /// <summary>
     /// Exports payroll data for instructors to a CSV file within the specified date range.
@@ -715,10 +715,10 @@ public class DirectorController(
 
         foreach (var log in logs)
         {
-            string instructorName = log.Instructor != null 
-                ? $"{log.Instructor.FirstName} {log.Instructor.LastName}" 
+            string instructorName = log.Instructor != null
+                ? $"{log.Instructor.FirstName} {log.Instructor.LastName}"
                 : "Unknown";
-            
+
             // Escape quotes and commas in the description just in case
             string safeNotes = $"\"{log.Description?.Replace("\"", "\"\"")}\"";
             string status = log.IsApproved ? "Approved" : "Pending";
@@ -732,7 +732,7 @@ public class DirectorController(
 
         return File(System.Text.Encoding.UTF8.GetBytes(builder.ToString()), "text/csv", $"Payroll_{start:yyyyMMdd}_to_{end:yyyyMMdd}.csv");
     }
-    
+
     // GET: /Director/Messages
     /// <summary>
     /// Retrieves a collection of messages for the currently authenticated user,
@@ -748,8 +748,8 @@ public class DirectorController(
     public async Task<IActionResult> Messages()
     {
         string? currentUserId = userManager.GetUserId(User);
-    
-        if (currentUserId == null) 
+
+        if (currentUserId == null)
         {
             return NotFound("User not authenticated.");
         }
@@ -772,7 +772,7 @@ public class DirectorController(
 
         return View(viewModel);
     }
-    
+
     // GET: /Director/ComposeMessage
     /// <summary>
     /// Displays a form for composing a message, allowing the selection of a recipient
@@ -786,10 +786,10 @@ public class DirectorController(
     public IActionResult ComposeMessage()
     {
         ComposeMessageViewModel viewModel = new ComposeMessageViewModel();
-    
+
         // Fetch all users and sort them alphabetically by last name for the dropdown
         var allUsers = userManager.Users.OrderBy(u => u.LastName).ToList();
-    
+
         viewModel.UsersList = allUsers.Select(u => new SelectListItem
         {
             Value = u.Id,
@@ -798,7 +798,7 @@ public class DirectorController(
 
         return View(viewModel);
     }
-    
+
     //POST /Director/ComposeMessage
     /// <summary>
     /// Sends a message from the currently logged-in Director to a specified user
@@ -820,15 +820,15 @@ public class DirectorController(
         {
             // Get the currently logged-in Director's ID
             string? senderId = userManager.GetUserId(User);
-        
+
             if (senderId != null)
             {
                 StudioMessage newMessage = new StudioMessage
                 {
                     SenderId = senderId,
-                    
+
                     // If ReceiverId is null, it acts as a studio blast
-                    ReceiverId = model.ReceiverId, 
+                    ReceiverId = model.ReceiverId,
                     Subject = model.Subject,
                     Body = model.Body,
                     SentAt = DateTime.Now,
@@ -845,7 +845,7 @@ public class DirectorController(
 
         // If validation fails, reload the dropdown so the view doesn't crash
         var allUsers = userManager.Users.OrderBy(u => u.LastName).ToList();
-    
+
         model.UsersList = allUsers.Select(u => new SelectListItem
         {
             Value = u.Id,
@@ -854,7 +854,7 @@ public class DirectorController(
 
         return View(model);
     }
-    
+
     // POST: /Director/RunMonthlyBilling
     /// <summary>
     /// Generates monthly tuition invoices for all parent profiles with billable dancer enrollments.
@@ -880,9 +880,9 @@ public class DirectorController(
         foreach (ParentProfile parent in parents)
         {
             List<Dancer> familyDancers = parent.Dancers.ToList();
-            
+
             decimal monthlyTuition = tuitionService.CalculateMonthlyTuition(
-                parent, 
+                parent,
                 familyDancers);
 
             if (monthlyTuition > 0)
@@ -891,7 +891,7 @@ public class DirectorController(
                 Invoice newInvoice = new Invoice
                 {
                     UserId = parent.UserId, // Links to Identity ApplicationUser
-                    Amount = monthlyTuition, 
+                    Amount = monthlyTuition,
                     Description = $"Tuition - {DateTime.Now:MMMM yyyy}",
                     CreatedDate = DateTime.Now,
                     DueDate = DateTime.Now.AddDays(15), // Gives them 15 days to pay
@@ -906,12 +906,12 @@ public class DirectorController(
         // Save all new invoices to the database in one shot
         await context.SaveChangesAsync();
 
-        TempData["SuccessMessage"] = 
+        TempData["SuccessMessage"] =
             $"Generated {invoicesGenerated} invoices for {DateTime.Now:MMMM}.";
-            
+
         return RedirectToAction(nameof(ManageUsers));
     }
-    
+
     // GET: /Director/CostumeManagement
     /// <summary>
     /// Retrieves costume orders for director review, including related dancer and dance class information.
@@ -927,10 +927,10 @@ public class DirectorController(
             .Include(c => c.DanceClass)
             .OrderBy(c => c.ExpectedDeliveryDate)
             .ToListAsync();
-            
+
         return View(orders);
     }
-    
+
     // GET: /Director/EditDancer/{id}
     /// <summary>
     /// Retrieves the dancer with the specified identifier for editing.
@@ -987,7 +987,7 @@ public class DirectorController(
 
         return View(model);
     }
-    
+
     // GET: /Director/DancerRoster
     /// <summary>
     /// Retrieves the dancer roster, including parent information, ordered by dancer last name and first name.
@@ -1006,7 +1006,7 @@ public class DirectorController(
 
         return View(dancers);
     }
-    
+
     // GET: /Director/CreateCostumeOrder
     /// <summary>
     /// Displays the form for creating a new costume order, including available dancers and dance classes for selection.
@@ -1022,12 +1022,12 @@ public class DirectorController(
             .Select(d => new { d.Id, FullName = d.FirstName + " " + d.LastName })
             .OrderBy(d => d.FullName)
             .ToListAsync();
-            
+
         ViewBag.Dancers = new Microsoft.AspNetCore.Mvc.Rendering.SelectList(
             dancers, "Id", "FullName");
-            
+
         ViewBag.Classes = new Microsoft.AspNetCore.Mvc.Rendering.SelectList(
-            await context.DanceClasses.OrderBy(c => c.ClassName).ToListAsync(), 
+            await context.DanceClasses.OrderBy(c => c.ClassName).ToListAsync(),
             "Id", "ClassName");
 
         return View(new CostumeOrder());
@@ -1064,12 +1064,12 @@ public class DirectorController(
             .Select(d => new { d.Id, FullName = d.FirstName + " " + d.LastName })
             .OrderBy(d => d.FullName)
             .ToListAsync();
-            
+
         ViewBag.Dancers = new Microsoft.AspNetCore.Mvc.Rendering.SelectList(
             dancers, "Id", "FullName", model.DancerId);
-            
+
         ViewBag.Classes = new Microsoft.AspNetCore.Mvc.Rendering.SelectList(
-            await context.DanceClasses.OrderBy(c => c.ClassName).ToListAsync(), 
+            await context.DanceClasses.OrderBy(c => c.ClassName).ToListAsync(),
             "Id", "ClassName", model.DanceClassId);
 
         return View(model);
@@ -1178,7 +1178,7 @@ public class DirectorController(
 
         return RedirectToAction(nameof(ManageUsers));
     }
-    
+
     /// <summary>
     /// Saves an uploaded class image file to the class images directory and returns its relative URL.
     /// </summary>
@@ -1194,7 +1194,7 @@ public class DirectorController(
 
         // Find wwwroot/images/classes
         string uploadsFolder = Path.Combine(webHostEnvironment.WebRootPath, "images", "classes");
-        
+
         // Safety check: Create the folder if it doesn't exist yet
         Directory.CreateDirectory(uploadsFolder);
 
@@ -1211,5 +1211,5 @@ public class DirectorController(
         // Return the relative URL string to save to SQL Server
         return "/images/classes/" + uniqueFileName;
     }
-} 
+}
 

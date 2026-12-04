@@ -30,7 +30,7 @@ namespace DanceStudioManagementPortal.ViewModels
         public decimal CurrentOutstandingBalance { get; set; }
         public decimal TotalFundraisingCreditsEarned { get; set; }
 
-        public List<ParentLedgerItemViewModel> CreditHistory { get; set; } 
+        public List<ParentLedgerItemViewModel> CreditHistory { get; set; }
             = new List<ParentLedgerItemViewModel>();
     }
 
@@ -42,7 +42,7 @@ namespace DanceStudioManagementPortal.ViewModels
     {
         public decimal FamilyRunningTotalCredits { get; set; }
 
-        public List<DancerFundraiserSummaryViewModel> Dancers { get; set; } 
+        public List<DancerFundraiserSummaryViewModel> Dancers { get; set; }
             = new List<DancerFundraiserSummaryViewModel>();
     }
 }

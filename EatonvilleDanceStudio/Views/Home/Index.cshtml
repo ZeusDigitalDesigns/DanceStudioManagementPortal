@@ -137,15 +137,31 @@
                 <h4 class="fw-bold mb-2" style="color: #ff10f0;">
                     Private Lessons
                 </h4>
-                <p class="text-light opacity-75 flex-grow-1">
-                    Personalized solo choreography, audition prep, and
-                    focused technique building tailored to your dancer's
-                    exact goals.
-                </p>
-                <a asp-controller="PrivateLessons" asp-action="Index"
-                   class="btn btn-eds-neon w-100 mt-2 fw-bold">
-                    Book a Private Session
-                </a>
+                @if (User.IsInRole("Parent"))
+                {
+                    <p class="text-light opacity-75 flex-grow-1">
+                        Request one-on-one coaching with an instructor for
+                        your registered dancer.
+                    </p>
+                    <a asp-controller="PrivateLessons"
+                       asp-action="Index"
+                       class="btn btn-eds-neon w-100 mt-2 fw-bold">
+                        Request a Private Session
+                    </a>
+                }
+                else
+                {
+                    <p class="text-light opacity-75 flex-grow-1">
+                        Our instructors offer personalized technique,
+                        choreography, and audition coaching for registered
+                        dancers.
+                    </p>
+                    <a asp-controller="PrivateLessons"
+                       asp-action="Index"
+                       class="btn btn-eds-neon w-100 mt-2 fw-bold">
+                        Learn About Private Sessions
+                    </a>
+                }
             </div>
         </div>
     </div>

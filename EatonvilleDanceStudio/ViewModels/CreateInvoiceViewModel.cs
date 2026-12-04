@@ -34,6 +34,6 @@ public class CreateInvoiceViewModel
     public DateTime DueDate { get; set; } = DateTime.Today.AddDays(14);
 
     // This will hold the dropdown list of parents/users
-    public List<SelectListItem> UsersList { get; set; } 
+    public List<SelectListItem> UsersList { get; set; }
         = new List<SelectListItem>();
 }

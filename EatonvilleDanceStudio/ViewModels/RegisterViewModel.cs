@@ -7,7 +7,7 @@ namespace EatonvilleDanceStudio.ViewModels
     /// Represents the data model used for the user registration process,
     /// validating user inputs such as email, password, and agreement to terms of service.
     /// </summary>
-    
+
     public class RegisterViewModel
     {
         [Required(ErrorMessage = "Email is required.")]
@@ -17,7 +17,7 @@ namespace EatonvilleDanceStudio.ViewModels
 
         [Required(ErrorMessage = "Password is required.")]
         [StringLength(100, ErrorMessage = "The {0} must be " +
-                                          "at least {2} characters long.", 
+                                          "at least {2} characters long.",
             MinimumLength = 6)]
         [DataType(DataType.Password)]
         public string Password { get; set; }

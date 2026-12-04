@@ -123,7 +123,7 @@ public class EnrollmentAndDashboardTests
             ParentProfileId = profile.Id,
             Season = "2026-2027"
         };
-        
+
         context.Users.Add(appUser);
         context.ParentProfiles.Add(profile);
         context.LegalWaivers.Add(signedWaiver);
