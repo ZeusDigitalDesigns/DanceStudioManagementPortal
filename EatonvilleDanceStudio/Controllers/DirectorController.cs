@@ -1211,5 +1211,29 @@ public class DirectorController(
         // Return the relative URL string to save to SQL Server
         return "/images/classes/" + uniqueFileName;
     }
+
+    //POST
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="id"></param>
+    /// <returns></returns>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AcceptCompTeam(int id)
+    {
+        Dancer? dancer = await context.Dancers.FindAsync(id);
+        if (dancer == null)
+        {
+            return NotFound();
+        }
+
+        dancer.IsCompetitionTeamInvited = true;
+        dancer.CompetitionTeamAcceptedByDirector = true;
+        await context.SaveChangesAsync();
+
+        TempData["SuccessMessage"] = $"{dancer.FullName} Welcome to the Competition Team!";
+        return RedirectToAction(nameof(DancerRoster));
+    }
 }
 

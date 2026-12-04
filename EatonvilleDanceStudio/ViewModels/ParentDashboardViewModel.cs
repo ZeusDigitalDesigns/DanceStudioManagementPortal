@@ -17,6 +17,8 @@ public class ParentDashboardViewModel
 
     public decimal CurrentBalance { get; set; }
 
+    public string? CompTeamCongratsMessage { get; set; }
+
     // Gemini Supplied Code
     public List<LedgerEntry> RecentCharges { get; set; } = new();
     public List<LedgerEntry> RecentPayments { get; set; } = new();
@@ -26,4 +28,6 @@ public class ParentDashboardViewModel
     public List<CostumeOrder> PendingCostumeOrders { get; set; } = new List<CostumeOrder>();
 
     public List<CostumeOrder> CompletedCostumeOrders { get; set; } = new List<CostumeOrder>();
+
+
 }

@@ -237,6 +237,18 @@ public class ClassController(ApplicationDbContext context, UserManager<Applicati
 
             if (danceClass == null) return NotFound("Class not found.");
 
+            bool isCompClass = danceClass.IsCompClass || danceClass.IsCompetitionTeam;
+
+            Dancer? selectedDancer = parentProfile.Dancers.FirstOrDefault(d => d.Id == dancerId);
+
+            if (isCompClass && selectedDancer?.IsCompetitionTeamInvited != true)
+            {
+                await transaction.RollbackAsync();
+                TempData["ErrorMessage"] = "Competition team placement is invite-only.";
+
+                return RedirectToAction(nameof(Index));
+            }
+
             // 3. Enforce Capacity & Assign Status
             var currentActiveEnrollments = danceClass.Enrollments.Count(e => e.Status == "Enrolled");
             var enrollmentStatus = currentActiveEnrollments >= danceClass.Capacity ? "Waitlisted" : "Enrolled";

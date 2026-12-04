@@ -8,6 +8,19 @@
 <div class="container mt-4">
     <h2 class="text-neon mb-4">Welcome back, @Model.FirstName! 🩰</h2>
 
+    @if (TempData["CompTeamCongrats"] != null)
+    {
+        <div class="alert alert-success bg-dark text-success
+                border-success alert-dismissible fade show"
+             role="alert">
+            @TempData["CompTeamCongrats"]
+            <button type="button"
+                    class="btn-close btn-close-white"
+                    data-bs-dismiss="alert"
+                    aria-label="Close"></button>
+        </div>
+    }
+    
     <div class="row">
         <!-- Left Column: Weekly Schedule -->
         <div class="col-md-8 mb-4">

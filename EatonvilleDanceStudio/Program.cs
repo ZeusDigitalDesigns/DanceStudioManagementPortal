@@ -28,6 +28,12 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddControllersWithViews();
+// Enables session state so fresh login markers can be stored
+builder.Services.AddSession((SessionOptions options) =>
+{
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+});
 builder.Services.Configure<StripeSettings>(
     builder.Configuration.GetSection("Stripe"));
 builder.Services.AddScoped<IStripePaymentService, StripePaymentService>();
@@ -63,6 +69,7 @@ app.UseHttpsRedirection();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseSession();
 app.MapStaticAssets();
 app.MapControllerRoute(
     name: "default",

@@ -46,6 +46,19 @@
         </div>
     }
 
+    @if (!string.IsNullOrEmpty(Model.CompTeamCongratsMessage))
+    {
+        <div class="alert alert-success bg-dark text-success
+                border-success alert-dismissible fade show"
+             role="alert">
+            @Model.CompTeamCongratsMessage
+            <button type="button"
+                    class="btn-close btn-close-white"
+                    data-bs-dismiss="alert"
+                    aria-label="Close"></button>
+        </div>
+    }
+    
     <div class="d-flex justify-content-between
                 align-items-center mb-4">
         <h1 class="text-neon mb-0">Family Hub</h1>
