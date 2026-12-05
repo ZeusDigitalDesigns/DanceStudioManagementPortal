@@ -1,0 +1,24 @@
+@using EatonvilleDanceStudio.Settings
+@using Microsoft.Extensions.Options
+@model object?
+@inject IOptions<TurnstileSettings> TurnstileOptions
+
+@{
+    string responseFieldName = Model as string ?? "TurnstileToken";
+}
+
+@if (!string.IsNullOrWhiteSpace(TurnstileOptions.Value.SiteKey))
+{
+    <div class="cf-turnstile"
+         data-sitekey="@TurnstileOptions.Value.SiteKey"
+         data-size="invisible"
+         data-response-field-name="@responseFieldName"></div>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+            async defer></script>
+}
+else
+{
+    <p class="text-danger" role="alert">
+        Form verification is temporarily unavailable.
+    </p>
+}

@@ -30,5 +30,9 @@ namespace EatonvilleDanceStudio.ViewModels
         [Required(ErrorMessage = "Please enter your message.")]
         [StringLength(1000)]
         public string Message { get; set; } = string.Empty;
+
+        public string Honeypot { get; set; } = string.Empty;
+
+        public string TurnstileToken { get; set; } = string.Empty;
     }
 }

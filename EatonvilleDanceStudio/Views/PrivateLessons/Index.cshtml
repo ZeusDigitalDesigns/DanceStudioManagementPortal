@@ -116,6 +116,20 @@ else
                     <span asp-validation-for="Request.Reason"
                           class="text-danger"></span>
                 </div>
+                <div aria-hidden="true"
+                     style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;">
+                    <label for="private-session-website">
+                        Leave this field empty
+                    </label>
+                    <input id="private-session-website"
+                           name="Honeypot"
+                           type="text"
+                           tabindex="-1"
+                           autocomplete="off" />
+                </div>
+                <div class="col-12">
+                    @await Html.PartialAsync("_TurnstileWidget", null)
+                </div>
                 <div class="col-12">
                     <button type="submit"
                             class="btn btn-eds-neon fw-bold">

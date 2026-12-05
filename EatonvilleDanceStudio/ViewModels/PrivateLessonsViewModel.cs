@@ -19,6 +19,10 @@ public class PrivateLessonsViewModel
     public List<SelectListItem> InstructorOptions { get; set; } = [];
 
     public PrivateLessonRequestInput Request { get; set; } = new();
+
+    public string Honeypot { get; set; } = string.Empty;
+
+    public string TurnstileToken { get; set; } = string.Empty;
 }
 
 public class PrivateLessonRequestInput

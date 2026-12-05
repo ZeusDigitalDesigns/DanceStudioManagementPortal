@@ -708,6 +708,20 @@
                                           rows="3"
                                           required></textarea>
                             </div>
+                            <div aria-hidden="true"
+                                 style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;">
+                                <label for="contact-website">
+                                    Leave this field empty
+                                </label>
+                                <input id="contact-website"
+                                       name="Honeypot"
+                                       type="text"
+                                       tabindex="-1"
+                                       autocomplete="off" />
+                            </div>
+                            <div class="col-12">
+                                @await Html.PartialAsync("_TurnstileWidget", null)
+                            </div>
                             <div class="col-12">
                                 <button type="submit"
                                         class="btn btn-eds-neon w-100 fw-bold">

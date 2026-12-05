@@ -37,5 +37,9 @@ namespace EatonvilleDanceStudio.ViewModels
         [MustBeTrue(ErrorMessage = "You must agree to the Terms of " +
                                    "Service to register.")]
         public bool HasAgreedToTerms { get; set; }
+
+        public string Honeypot { get; set; } = string.Empty;
+
+        public string TurnstileToken { get; set; } = string.Empty;
     }
 }

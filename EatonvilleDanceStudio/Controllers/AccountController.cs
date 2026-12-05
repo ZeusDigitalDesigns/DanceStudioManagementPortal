@@ -1,4 +1,5 @@
 using EatonvilleDanceStudio.Data;
+using EatonvilleDanceStudio.Services;
 using EatonvilleDanceStudio.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -12,7 +13,8 @@ namespace EatonvilleDanceStudio.Controllers
     [Authorize] // Restricts access to logged-in users
     public class AccountController(
         UserManager<ApplicationUser> userManager,
-        SignInManager<ApplicationUser> signInManager)
+        SignInManager<ApplicationUser> signInManager,
+        ITurnstileValidator turnstileValidator)
         : Controller
     {
         // Allow anonymous access for registration
@@ -28,6 +30,22 @@ namespace EatonvilleDanceStudio.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(RegisterViewModel model)
         {
+            if (!string.IsNullOrWhiteSpace(model.Honeypot))
+            {
+                return RedirectToAction(nameof(Register));
+            }
+
+            bool turnstileValid = await turnstileValidator.ValidateAsync(
+                model.TurnstileToken,
+                SecurityRateLimitConfiguration.GetClientIpAddress(HttpContext),
+                HttpContext.RequestAborted);
+            if (!turnstileValid)
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Please verify your request and try again.");
+            }
+
             if (ModelState.IsValid)
             {
                 ApplicationUser user = new ApplicationUser

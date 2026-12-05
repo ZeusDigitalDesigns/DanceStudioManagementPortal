@@ -137,6 +137,19 @@
                             </span>
                         </div>
 
+                        <div aria-hidden="true"
+                             style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;">
+                            <label for="yoga-website">
+                                Leave this field empty
+                            </label>
+                            <input id="yoga-website"
+                                   name="Honeypot"
+                                   type="text"
+                                   tabindex="-1"
+                                   autocomplete="off" />
+                        </div>
+                        @await Html.PartialAsync("_TurnstileWidget", null)
+
                         <button type="submit" class="btn btn-eds-neon w-100 fw-bold">
                             Send Inquiry
                         </button>
