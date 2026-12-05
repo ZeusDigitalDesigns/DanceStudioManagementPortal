@@ -1,4 +1,3 @@
-using System;
 using System.ComponentModel.DataAnnotations;
 
 namespace EatonvilleDanceStudio.Models
@@ -10,7 +9,7 @@ namespace EatonvilleDanceStudio.Models
     public class StudioRentalInquiryViewModel
     {
         public string RoomSpecsSummary { get; set; } =
-            "Sprung dance floors, full-wall mirrors, and studio sound";
+            "No sprung floors; full-wall mirrors and studio sound systems";
 
         public decimal HourlyRate { get; set; } = 45.00m;
 
@@ -25,16 +24,9 @@ namespace EatonvilleDanceStudio.Models
         [Display(Name = "Email Address")]
         public string RenterEmail { get; set; } = string.Empty;
 
-        [Required]
-        [DataType(DataType.Date)]
-        [Display(Name = "Preferred Rental Date")]
-        public DateTime PreferredDate { get; set; } =
-            DateTime.Today.AddDays(7);
-
-        [Required(ErrorMessage = "Please enter hours or time window.")]
         [StringLength(100)]
-        [Display(Name = "Requested Time / Hours")]
-        public string RequestedHours { get; set; } = string.Empty;
+        [Display(Name = "Preferred Date(s) or Time Window (Optional)")]
+        public string? RequestedDatesAndTimes { get; set; }
 
         [StringLength(400)]
         [Display(Name = "Event or Rehearsal Details")]

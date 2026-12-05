@@ -7,7 +7,7 @@
 <div class="eds-community-board mb-4">
     <span class="badge rounded-pill mb-2"
           style="background-color: #ff10f0; color: #fff;">
-        SPRUNG FLOORS • REHEARSALS &amp; EVENTS
+        NO SPRUNG FLOORS • REHEARSALS &amp; EVENTS
     </span>
     <h2 class="fw-bold text-white mb-2">Studio Room Rentals</h2>
     <p class="text-light opacity-75 mb-3">
@@ -21,8 +21,15 @@
 
 <div class="eds-community-board">
     <h4 class="fw-bold mb-3" style="color: #ff10f0;">
-        Request Room Availability
+        Request Current Availability
     </h4>
+    <p class="text-light opacity-75">
+        Ask us for the most up-to-date open reservation days over the next
+        three months. This is an availability inquiry, not a reservation.
+    </p>
+
+    <div asp-validation-summary="ModelOnly"
+         class="text-danger mb-3"></div>
 
     @if (TempData["RentalSuccess"] != null)
     {
@@ -58,25 +65,14 @@
             </div>
         </div>
 
-        <div class="row g-3 mb-3">
-            <div class="col-md-6">
-                <label asp-for="PreferredDate"
-                       class="form-label text-white fw-bold"></label>
-                <input asp-for="PreferredDate"
-                       type="date"
-                       class="form-control bg-dark text-white" />
-                <span asp-validation-for="PreferredDate"
-                      class="text-danger small"></span>
-            </div>
-            <div class="col-md-6">
-                <label asp-for="RequestedHours"
-                       class="form-label text-white fw-bold"></label>
-                <input asp-for="RequestedHours"
-                       class="form-control bg-dark text-white"
-                       placeholder="e.g., Saturday 1:00 PM - 4:00 PM" />
-                <span asp-validation-for="RequestedHours"
-                      class="text-danger small"></span>
-            </div>
+        <div class="mb-3">
+            <label asp-for="RequestedDatesAndTimes"
+                   class="form-label text-white fw-bold"></label>
+            <input asp-for="RequestedDatesAndTimes"
+                   class="form-control bg-dark text-white"
+                   placeholder="Optional: dates or times you prefer" />
+            <span asp-validation-for="RequestedDatesAndTimes"
+                  class="text-danger small"></span>
         </div>
 
         <div class="mb-4">
@@ -85,14 +81,14 @@
             <textarea asp-for="EventDetails"
                       rows="3"
                       class="form-control bg-dark text-white"
-                      placeholder="Tell us about your rehearsal or event...">
+                      placeholder="Optional: tell us about your rehearsal or event...">
             </textarea>
             <span asp-validation-for="EventDetails"
                   class="text-danger small"></span>
         </div>
 
         <button type="submit" class="btn btn-eds-neon">
-            Submit Availability Request
+            Request Open Days for the Next 3 Months
         </button>
     </form>
 </div>
