@@ -1,7 +1,9 @@
+using System.Linq;
 using System.Threading.Tasks;
 using EatonvilleDanceStudio.Data;
 using EatonvilleDanceStudio.Models;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EatonvilleDanceStudio.Controllers
@@ -14,11 +16,14 @@ namespace EatonvilleDanceStudio.Controllers
     public class StudioRentalsController : Controller
     {
         private readonly ApplicationDbContext databaseContext;
+        private readonly UserManager<ApplicationUser> userManager;
 
         public StudioRentalsController(
-            ApplicationDbContext context)
+            ApplicationDbContext context,
+            UserManager<ApplicationUser> manager)
         {
             databaseContext = context;
+            userManager = manager;
         }
 
         // GET: /StudioRentals
@@ -34,20 +39,53 @@ namespace EatonvilleDanceStudio.Controllers
         // POST: /StudioRentals
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public Task<IActionResult> Index(
+        public async Task<IActionResult> Index(
             StudioRentalInquiryViewModel model)
         {
             if (!ModelState.IsValid)
             {
-                return Task.FromResult<IActionResult>(View(model));
+                return View(model);
             }
 
-            TempData["RentalSuccess"] =
-                "Room availability request received! The studio will " +
-                "follow up regarding your requested date and hours.";
+            IList<ApplicationUser> directors =
+                await userManager.GetUsersInRoleAsync("Director");
+            ApplicationUser? director = directors.FirstOrDefault();
 
-            return Task.FromResult<IActionResult>(
-                RedirectToAction(nameof(Index)));
+            if (director == null)
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Unable to route your request right now. Please try again later.");
+                return View(model);
+            }
+
+            StudioMessage message = new StudioMessage
+            {
+                SenderId = director.Id,
+                ReceiverId = director.Id,
+                Subject =
+                    $"Studio rental availability request from {model.RenterName}",
+                Body =
+                    "Please provide the most up-to-date reservation " +
+                    "availability for open days over the next three months.\n\n" +
+                    $"Visitor Name: {model.RenterName}\n" +
+                    $"Email: {model.RenterEmail}\n" +
+                    "Preferred Date(s) or Time Window: " +
+                    $"{model.RequestedDatesAndTimes ?? "None specified"}\n" +
+                    "Event or Rehearsal Details: " +
+                    $"{model.EventDetails ?? "None provided"}",
+                SentAt = System.DateTime.Now,
+                IsRead = false
+            };
+
+            databaseContext.StudioMessages.Add(message);
+            await databaseContext.SaveChangesAsync();
+
+            TempData["RentalSuccess"] =
+                "Your request for the most up-to-date open-day availability " +
+                "for the next three months has been sent to the studio.";
+
+            return RedirectToAction(nameof(Index));
         }
     }
 }
