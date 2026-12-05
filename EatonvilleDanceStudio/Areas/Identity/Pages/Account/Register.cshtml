@@ -1,0 +1,83 @@
+@page
+@model RegisterModel
+@{
+    ViewData["Title"] = "Register";
+}
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5">
+        <div class="card card-dark p-4 shadow-lg">
+            <h1 class="text-center text-neon mb-4">Create an account</h1>
+            <form id="registerForm" method="post">
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger"
+                     role="alert"></div>
+
+                <div class="form-floating mb-3">
+                    <input asp-for="Input.Email"
+                           class="form-control form-control-dark"
+                           autocomplete="username"
+                           aria-required="true"
+                           placeholder="name@example.com" />
+                    <label asp-for="Input.Email" class="text-muted">
+                        Email
+                    </label>
+                    <span asp-validation-for="Input.Email"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="form-floating mb-3">
+                    <input asp-for="Input.Password"
+                           class="form-control form-control-dark"
+                           autocomplete="new-password"
+                           aria-required="true"
+                           placeholder="password" />
+                    <label asp-for="Input.Password" class="text-muted">
+                        Password
+                    </label>
+                    <span asp-validation-for="Input.Password"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="form-floating mb-3">
+                    <input asp-for="Input.ConfirmPassword"
+                           class="form-control form-control-dark"
+                           autocomplete="new-password"
+                           aria-required="true"
+                           placeholder="confirm password" />
+                    <label asp-for="Input.ConfirmPassword"
+                           class="text-muted">
+                        Confirm password
+                    </label>
+                    <span asp-validation-for="Input.ConfirmPassword"
+                          class="text-danger"></span>
+                </div>
+
+                <div aria-hidden="true"
+                     style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;">
+                    <label for="identity-registration-website">
+                        Leave this field empty
+                    </label>
+                    <input id="identity-registration-website"
+                           asp-for="Input.Honeypot"
+                           type="text"
+                           tabindex="-1"
+                           autocomplete="off" />
+                </div>
+                @await Html.PartialAsync(
+                    "~/Views/Shared/_TurnstileWidget.cshtml",
+                    "Input.TurnstileToken")
+
+                <button id="registerSubmit"
+                        type="submit"
+                        class="w-100 btn btn-lg btn-neon mt-3">
+                    Register
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

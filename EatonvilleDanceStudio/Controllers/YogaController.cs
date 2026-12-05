@@ -2,6 +2,7 @@
 // Open to all visitors without login via [AllowAnonymous].
 using EatonvilleDanceStudio.Data;
 using EatonvilleDanceStudio.Models;
+using EatonvilleDanceStudio.Services;
 using EatonvilleDanceStudio.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -14,13 +15,16 @@ namespace EatonvilleDanceStudio.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly ITurnstileValidator _turnstileValidator;
 
         public YogaController(
             ApplicationDbContext context,
-            UserManager<ApplicationUser> userManager)
+            UserManager<ApplicationUser> userManager,
+            ITurnstileValidator turnstileValidator)
         {
             _context = context;
             _userManager = userManager;
+            _turnstileValidator = turnstileValidator;
         }
 
         // Displays schedule, pricing, vacancy status, and inquiry form.
@@ -38,6 +42,24 @@ namespace EatonvilleDanceStudio.Controllers
         public async Task<IActionResult> Index(
             YogaInquiryViewModel model)
         {
+            if (!string.IsNullOrWhiteSpace(model.Honeypot))
+            {
+                return RedirectToAction(nameof(Index));
+            }
+
+            bool turnstileValid = await _turnstileValidator.ValidateAsync(
+                model.TurnstileToken,
+                SecurityRateLimitConfiguration.GetClientIpAddress(HttpContext),
+                HttpContext.RequestAborted);
+            if (!turnstileValid)
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Please verify your request and try again.");
+                ViewBag.HasVacancies = true;
+                return View(model);
+            }
+
             if (!ModelState.IsValid)
             {
                 ViewBag.HasVacancies = true;

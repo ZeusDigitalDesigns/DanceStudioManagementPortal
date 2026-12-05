@@ -16,7 +16,8 @@ namespace EatonvilleDanceStudio.Controllers;
 public class PrivateLessonsController(
     ApplicationDbContext databaseContext,
     UserManager<ApplicationUser> userManager,
-    INotificationService notificationService) : Controller
+    INotificationService notificationService,
+    ITurnstileValidator turnstileValidator) : Controller
 {
     [HttpGet]
     [AllowAnonymous]
@@ -32,6 +33,23 @@ public class PrivateLessonsController(
     public async Task<IActionResult> SubmitRequest(
         PrivateLessonsViewModel model)
     {
+        if (!string.IsNullOrWhiteSpace(model.Honeypot))
+        {
+            return RedirectToAction(nameof(Index));
+        }
+
+        bool turnstileValid = await turnstileValidator.ValidateAsync(
+            model.TurnstileToken,
+            SecurityRateLimitConfiguration.GetClientIpAddress(HttpContext),
+            HttpContext.RequestAborted);
+        if (!turnstileValid)
+        {
+            ModelState.AddModelError(
+                string.Empty,
+                "Please verify your request and try again.");
+            return await ReturnRequestPageAsync(model);
+        }
+
         string? userId = userManager.GetUserId(User);
         ParentProfile? parent = await databaseContext.ParentProfiles
             .FirstOrDefaultAsync(profile => profile.UserId == userId);

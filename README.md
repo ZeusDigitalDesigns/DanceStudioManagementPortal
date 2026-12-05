@@ -98,3 +98,18 @@ competitions, fundraisers, and private rehearsal videos.
    ```bash
    git clone https://github.com/ZeusDigitalDesigns/DanceStudioManagementPortal.git https://github.com/ZeusDigitalDesigns/DanceStudioManagementPortal.git
    cd DanceStudioManagementPortal
+   ```
+
+## Production bot protection
+
+Public form submissions use Cloudflare Turnstile and fail closed until both
+keys are configured. Set `Turnstile__SiteKey` and `Turnstile__SecretKey` as
+Azure App Service application settings (or equivalent environment variables);
+keep the secret out of source control. The widget is invisible and only asks
+visitors for interaction when Cloudflare considers it necessary.
+
+For edge protection, proxy the application DNS record through Cloudflare and
+enable **Bot Fight Mode** in the Cloudflare dashboard. Restrict the Azure App
+Service origin to Cloudflare's published IP ranges so direct-origin requests
+cannot spoof `CF-Connecting-IP` and bypass per-client rate-limit partitions.
+Keep the origin allowlist current when Cloudflare updates those ranges.

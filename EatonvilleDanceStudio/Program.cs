@@ -28,6 +28,11 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddControllersWithViews();
+builder.Services.Configure<TurnstileSettings>(
+    builder.Configuration.GetSection("Turnstile"));
+builder.Services.AddHttpClient<ITurnstileValidator, TurnstileValidator>(
+    client => client.Timeout = TimeSpan.FromSeconds(5));
+builder.Services.AddRateLimiter(SecurityRateLimitConfiguration.Configure);
 // Enables session state so fresh login markers can be stored
 builder.Services.AddSession((SessionOptions options) =>
 {
@@ -67,6 +72,7 @@ else
 }
 app.UseHttpsRedirection();
 app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseSession();

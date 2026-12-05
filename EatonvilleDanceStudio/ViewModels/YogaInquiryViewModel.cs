@@ -27,4 +27,8 @@ public class YogaInquiryViewModel
     [Required(ErrorMessage = "Please enter your question")]
     [StringLength(1000)]
     public string Question { get; set; } = string.Empty;
+
+    public string Honeypot { get; set; } = string.Empty;
+
+    public string TurnstileToken { get; set; } = string.Empty;
 }
