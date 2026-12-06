@@ -117,4 +117,4 @@ Built and engineered by **Zac Kimball**
 
 ## Author & Contact
 
-Developed by **Zac Kimball** — [ZeusDigitalDesigns](https://github.com/ZeusDigitalDesigns).
+Developed by **Zac Kimball** — [ZeusDigitalDesigns](https://github.com/orgs/ZeusDigitalDesigns/repositories).
