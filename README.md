@@ -5,7 +5,7 @@
 
 A full-stack **.NET 10** and **ASP.NET Core MVC** web application built
 with **C# 14**, **Entity Framework Core**, and **SQL Server** for
-[ZeusDigitalDesigns](https://github.com/ZeusDigitalDesigns), designed to
+[ZeusDigitalDesigns](https://github.com/orgs/ZeusDigitalDesigns/repositories), designed to
 eliminate the logistical overhead of running a modern dance studio while
 giving families, staff, and visitors a fast, focused experience.
 
