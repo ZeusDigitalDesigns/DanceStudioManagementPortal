@@ -10,7 +10,7 @@ eliminate the logistical overhead of running a modern dance studio while
 giving families, staff, and visitors a fast, focused experience.
 
 Built and engineered by **Zac Kimball**
-([ZeusDigitalDesigns](https://github.com/ZeusDigitalDesigns)).
+([ZeusDigitalDesigns](https://github.com/orgs/ZeusDigitalDesigns/repositories)).
 
 ## Why This Project Matters
 
