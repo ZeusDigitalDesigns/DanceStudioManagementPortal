@@ -20,6 +20,9 @@ jobs:
         with:
           dotnet-version: '10.x'
 
+      - name: Run unit tests
+        run: dotnet test tests/EatonvilleDanceStudio.UnitTests/EatonvilleDanceStudio.UnitTests.csproj --configuration Release --verbosity normal
+
       - name: Build with dotnet
         run: >
           dotnet build

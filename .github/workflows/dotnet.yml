@@ -25,6 +25,8 @@ jobs:
     - name: Build
       run: dotnet build EatonvilleDanceStudio/EatonvilleDanceStudio.csproj --no-restore
     - name: Run unit tests
-      run: dotnet test
+      run: >-
+        dotnet test
         tests/EatonvilleDanceStudio.UnitTests/EatonvilleDanceStudio.UnitTests.csproj
+        --configuration Release
         --verbosity normal
