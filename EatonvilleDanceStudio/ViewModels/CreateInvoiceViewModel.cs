@@ -25,6 +25,8 @@ public class CreateInvoiceViewModel
     public string Description { get; set; } = string.Empty;
 
     [Required]
+    [Range(typeof(decimal), "0.01", "9999999999999999.99",
+        ErrorMessage = "Invoice amount must be greater than zero.")]
     [DataType(DataType.Currency)]
     public decimal Amount { get; set; }
 

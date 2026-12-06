@@ -48,7 +48,7 @@ public class PaymentController(
             return Unauthorized();
         }
 
-        long amountInCents = 5000;
+        decimal amountToCharge;
         string itemName = "Monthly Tuition";
         string itemDescription =
             "Secure Tuition Payment for Eatonville Dance Studio";
@@ -60,44 +60,61 @@ public class PaymentController(
             Competition? comp = await context.Competitions
                 .FindAsync(competitionId.Value);
 
-            if (comp != null)
+            if (comp == null)
             {
-                decimal feeToCharge = comp.RegistrationFee > 0
-                    ? comp.RegistrationFee
-                    : (amount.HasValue && amount.Value > 0
-                        ? amount.Value
-                        : 50.00m);
-
-                amountInCents = (long)Math.Round(feeToCharge * 100m);
-                itemName = $"{comp.Name} - Competition Fee";
-                itemDescription =
-                    $"Competition registration & dues for {comp.Name}";
-                paymentCategory = "Competition";
+                TempData["ErrorMessage"] =
+                    "The selected competition could not be found.";
+                return RedirectToAction("Dashboard", "Parent");
             }
+
+            if (comp.RegistrationFee <= 0m)
+            {
+                TempData["ErrorMessage"] =
+                    "This competition does not have a payable registration fee.";
+                return RedirectToAction("Dashboard", "Parent");
+            }
+
+            amountToCharge = comp.RegistrationFee;
+            itemName = $"{comp.Name} - Competition Fee";
+            itemDescription =
+                $"Competition registration & dues for {comp.Name}";
+            paymentCategory = "Competition";
         }
         else
         {
-            // 2. Otherwise calculate the parent's real ledger balance
             decimal currentBalance = await context.LedgerEntries
                 .Where(l => l.ParentId == userId)
                 .SumAsync(l => l.Amount);
 
-            if (currentBalance > 0)
+            if (currentBalance <= 0m)
             {
-                amountInCents =
-                    (long)Math.Round(currentBalance * 100m);
+                TempData["ErrorMessage"] =
+                    "No outstanding balance is due.";
+                return RedirectToAction("Dashboard", "Parent");
             }
-            else if (amount.HasValue && amount.Value > 0)
-            {
-                amountInCents =
-                    (long)Math.Round(amount.Value * 100m);
-            }
+
+            // Never use a client-supplied amount to determine a balance payment.
+            amountToCharge = currentBalance;
 
             if (!string.IsNullOrWhiteSpace(description))
             {
                 itemName = description;
             }
         }
+
+        amountToCharge = decimal.Round(
+            amountToCharge,
+            2,
+            MidpointRounding.AwayFromZero);
+        if (amountToCharge <= 0m
+            || amountToCharge > long.MaxValue / 100m)
+        {
+            TempData["ErrorMessage"] =
+                "The payment amount is invalid. Please contact the studio.";
+            return RedirectToAction("Dashboard", "Parent");
+        }
+
+        long amountInCents = decimal.ToInt64(amountToCharge * 100m);
 
         string domain = _stripeSettings.Domain;
 
@@ -147,9 +164,26 @@ public class PaymentController(
                 $"pay-{userId}-{Guid.NewGuid()}"
         };
 
-        Session session = await paymentService.CreateSessionAsync(
-            options,
-            requestOptions);
+        Session session;
+        try
+        {
+            session = await paymentService.CreateSessionAsync(
+                options,
+                requestOptions);
+        }
+        catch (StripeException)
+        {
+            TempData["ErrorMessage"] =
+                "Secure checkout could not be started. Please try again.";
+            return RedirectToAction("Dashboard", "Parent");
+        }
+
+        if (string.IsNullOrWhiteSpace(session.Url))
+        {
+            TempData["ErrorMessage"] =
+                "Secure checkout did not return a payment link. Please try again.";
+            return RedirectToAction("Dashboard", "Parent");
+        }
 
         Response.Headers.Append("Location", session.Url);
         return new StatusCodeResult(303);
@@ -174,21 +208,30 @@ public class PaymentController(
             Session session =
                 await paymentService.GetSessionAsync(session_id);
 
-            if (session.PaymentStatus == "paid")
+            if (string.Equals(
+                session.PaymentStatus,
+                "paid",
+                StringComparison.OrdinalIgnoreCase))
             {
-                if (session.Metadata.TryGetValue(
+                if (session.Metadata != null
+                    && session.Metadata.TryGetValue(
                     "UserId",
                     out string? parentId)
-                    && !string.IsNullOrEmpty(parentId))
+                    && !string.IsNullOrWhiteSpace(parentId)
+                    && !string.IsNullOrWhiteSpace(session.Id)
+                    && session.AmountTotal is > 0)
                 {
                     bool alreadyRecorded = await context.LedgerEntries
                         .AnyAsync(l =>
-                            l.Description.Contains(session.Id));
+                            l.ParentId == parentId
+                            && l.Category == "Payment"
+                            && l.Description.EndsWith(
+                                $"(Ref: {session.Id})"));
 
                     if (!alreadyRecorded)
                     {
                         decimal paymentAmount =
-                            (session.AmountTotal ?? 0) / 100m;
+                            session.AmountTotal.Value / 100m;
                         decimal creditAmount =
                             -Math.Abs(paymentAmount);
 
@@ -248,19 +291,34 @@ public class PaymentController(
                         {
                             string email =
                                 parentProfile.User?.Email ?? "";
-                            await notificationService
-                                .SendPaymentConfirmationAsync(
-                                    email,
-                                    parentProfile.PrimaryPhone,
-                                    parentProfile.FirstName,
-                                    paymentAmount);
+                            try
+                            {
+                                await notificationService
+                                    .SendPaymentConfirmationAsync(
+                                        email,
+                                        parentProfile.PrimaryPhone,
+                                        parentProfile.FirstName,
+                                        paymentAmount);
+                            }
+                            catch (Exception)
+                            {
+                                TempData["SuccessMessage"] =
+                                    "Payment recorded, but the receipt could not be sent. Please contact the studio if you need a copy.";
+                            }
                         }
                     }
-                }
 
-                TempData["SuccessMessage"] =
-                    "Payment successful! Your account has been " +
-                    "credited.";
+                    if (TempData["SuccessMessage"] == null)
+                    {
+                        TempData["SuccessMessage"] =
+                            "Payment successful! Your account has been credited.";
+                    }
+                }
+                else
+                {
+                    TempData["ErrorMessage"] =
+                        "Payment could not be applied because its details are invalid. Please contact the studio.";
+                }
             }
             else
             {
