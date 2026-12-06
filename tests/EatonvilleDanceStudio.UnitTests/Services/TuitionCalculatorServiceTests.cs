@@ -199,4 +199,79 @@ public class TuitionCalculatorServiceTests
         // Assert: Result is capped at $500.00.
         Assert.Equal(500.00m, result);
     }
+
+    [Fact]
+    public void CalculateMonthlyTuition_DiscountsOnlyDancersWithEnrolledClasses()
+    {
+        TuitionCalculatorService service = new TuitionCalculatorService();
+        ParentProfile parent = CreateParent();
+        List<Dancer> dancers = new List<Dancer>
+        {
+            CreateDancerWithClass(100m),
+            new Dancer
+            {
+                FirstName = "Inactive",
+                LastName = "Dancer",
+                Enrollments = new List<Enrollment>()
+            },
+            CreateDancerWithClass(75m, "Waitlisted")
+        };
+
+        decimal result = service.CalculateMonthlyTuition(parent, dancers);
+
+        Assert.Equal(100m, result);
+    }
+
+    [Fact]
+    public void CalculateMonthlyTuition_RecognizesEnrolledStatusCaseInsensitively()
+    {
+        TuitionCalculatorService service = new TuitionCalculatorService();
+        ParentProfile parent = CreateParent();
+        List<Dancer> dancers = new List<Dancer>
+        {
+            CreateDancerWithClass(100m, "enrolled")
+        };
+
+        decimal result = service.CalculateMonthlyTuition(parent, dancers);
+
+        Assert.Equal(100m, result);
+    }
+
+    [Fact]
+    public void CalculateMonthlyTuition_RejectsNegativeClassPrice()
+    {
+        TuitionCalculatorService service = new TuitionCalculatorService();
+        ParentProfile parent = CreateParent();
+        List<Dancer> dancers = new List<Dancer>
+        {
+            CreateDancerWithClass(-25m)
+        };
+
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => service.CalculateMonthlyTuition(parent, dancers));
+    }
+
+    [Fact]
+    public void CalculateMonthlyTuition_RoundsDiscountedTuitionToCents()
+    {
+        TuitionCalculatorService service = new TuitionCalculatorService();
+        ParentProfile parent = CreateParent(isServiceMember: true);
+        List<Dancer> dancers = new List<Dancer>
+        {
+            CreateDancerWithClass(10.01m)
+        };
+
+        decimal result = service.CalculateMonthlyTuition(parent, dancers);
+
+        Assert.Equal(9.01m, result);
+    }
+
+    [Fact]
+    public void CalculateMonthlyTuition_RejectsNullParent()
+    {
+        TuitionCalculatorService service = new TuitionCalculatorService();
+
+        Assert.Throws<ArgumentNullException>(
+            () => service.CalculateMonthlyTuition(null!, new List<Dancer>()));
+    }
 }

@@ -8,48 +8,87 @@ public class TuitionCalculatorService : ITuitionCalculatorService
 {
     public decimal CalculateMonthlyTuition(ParentProfile parent, List<Dancer> dancers)
     {
-        decimal grossTuition = 0m;
+        ArgumentNullException.ThrowIfNull(parent);
+        ArgumentNullException.ThrowIfNull(dancers);
 
-        //calculate the raw gross tuition from all active classes
+        decimal grossTuition = 0m;
+        int activeChildCount = 0;
+
+        // Calculate gross tuition and count only dancers with active enrollments.
         foreach (Dancer dancer in dancers)
         {
+            if (dancer == null || dancer.Enrollments == null)
+            {
+                continue;
+            }
+
+            bool hasActiveEnrollment = false;
             foreach (Enrollment enrollment in dancer.Enrollments)
             {
-                if (enrollment.Status == "Enrolled" && enrollment.DanceClass != null)
+                if (enrollment == null
+                    || !string.Equals(
+                        enrollment.Status?.Trim(),
+                        "Enrolled",
+                        System.StringComparison.OrdinalIgnoreCase)
+                    || enrollment.DanceClass == null)
                 {
-                    grossTuition += enrollment.DanceClass.MonthlyCost;
+                    continue;
                 }
+
+                decimal monthlyCost = enrollment.DanceClass.MonthlyCost;
+                if (monthlyCost < 0m)
+                {
+                    throw new System.ArgumentOutOfRangeException(
+                        nameof(dancers),
+                        "Class monthly costs cannot be negative.");
+                }
+
+                grossTuition += monthlyCost;
+                hasActiveEnrollment = true;
+            }
+
+            if (hasActiveEnrollment)
+            {
+                activeChildCount++;
             }
         }
 
-        // If they don't have classes, bail early
-        if (grossTuition == 0m) return 0m;
+        if (grossTuition == 0m)
+        {
+            return 0m;
+        }
 
-        // Calculate the Multi-Child Discount (Max 25%)
         decimal childDiscountRate = 0m;
-        int activeChildCount = dancers.Count;
 
-        if (activeChildCount == 2) childDiscountRate = 0.10m;
-        else if (activeChildCount == 3) childDiscountRate = 0.15m;
-        else if (activeChildCount == 4) childDiscountRate = 0.20m;
-        else if (activeChildCount >= 5) childDiscountRate = 0.25m;
+        if (activeChildCount == 2)
+        {
+            childDiscountRate = 0.10m;
+        }
+        else if (activeChildCount == 3)
+        {
+            childDiscountRate = 0.15m;
+        }
+        else if (activeChildCount == 4)
+        {
+            childDiscountRate = 0.20m;
+        }
+        else if (activeChildCount >= 5)
+        {
+            childDiscountRate = 0.25m;
+        }
 
-        // Apply child discount
         decimal discountedTuition = grossTuition * (1m - childDiscountRate);
 
-        // 3. Apply Occupational Discount (10%)
         if (parent.IsMilitaryOrFirstResponder)
         {
             discountedTuition *= 0.90m;
         }
 
-        // 4. Apply the $500 Monthly Cap
-        if (discountedTuition > 500.00m)
-        {
-            discountedTuition = 500.00m;
-        }
+        discountedTuition = decimal.Round(
+            discountedTuition,
+            2,
+            System.MidpointRounding.AwayFromZero);
 
-        return discountedTuition;
-
+        return System.Math.Min(discountedTuition, 500.00m);
     }
 }

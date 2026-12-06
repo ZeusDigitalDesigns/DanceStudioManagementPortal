@@ -1,0 +1,195 @@
+using System;
+using System.Threading.Tasks;
+using EatonvilleDanceStudio.Controllers;
+using EatonvilleDanceStudio.Data;
+using EatonvilleDanceStudio.Models;
+using EatonvilleDanceStudio.Services;
+using EatonvilleDanceStudio.UnitTests;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.EntityFrameworkCore;
+using Moq;
+using Xunit;
+
+namespace EatonvilleDanceStudio.Tests;
+
+public class DirectorBillingTests
+{
+    [Fact]
+    public async Task RunMonthlyBilling_DoesNotCreateDuplicateTuitionInvoices()
+    {
+        using ApplicationDbContext context = TestDbContextFactory.Create();
+        ApplicationUser user = new ApplicationUser
+        {
+            Id = "billing-parent-1",
+            UserName = "billing-parent@example.com",
+            Email = "billing-parent@example.com",
+            FirstName = "Billing",
+            LastName = "Parent"
+        };
+        ParentProfile parent = new ParentProfile
+        {
+            UserId = user.Id,
+            User = user,
+            FirstName = user.FirstName,
+            LastName = user.LastName,
+            PrimaryPhone = "253-555-0100",
+            EmergencyContactName = "Emergency Contact",
+            EmergencyContactPhone = "253-555-0199",
+            AccountStatus = "Active"
+        };
+        DanceClass danceClass = new DanceClass
+        {
+            ClassName = "Ballet Level 1",
+            MonthlyCost = 125m
+        };
+        Dancer dancer = new Dancer
+        {
+            FirstName = "Test",
+            LastName = "Dancer",
+            DateOfBirth = DateTime.Today.AddYears(-8),
+            Parent = parent
+        };
+        Enrollment enrollment = new Enrollment
+        {
+            Dancer = dancer,
+            DanceClass = danceClass,
+            Status = "Enrolled"
+        };
+        dancer.Enrollments.Add(enrollment);
+        parent.Dancers.Add(dancer);
+
+        context.Users.Add(user);
+        context.ParentProfiles.Add(parent);
+        context.DanceClasses.Add(danceClass);
+        await context.SaveChangesAsync();
+
+        DirectorController controller = CreateController(context);
+
+        await controller.RunMonthlyBilling();
+        await controller.RunMonthlyBilling();
+
+        Invoice invoice = Assert.Single(await context.Invoices.ToListAsync());
+        Assert.Equal(125m, invoice.Amount);
+        Assert.Equal("Pending", invoice.Status);
+    }
+
+    [Fact]
+    public async Task MarkInvoicePaid_OnlyProcessesPendingInvoiceOnce()
+    {
+        using ApplicationDbContext context = TestDbContextFactory.Create();
+        ApplicationUser user = new ApplicationUser
+        {
+            Id = "billing-parent-2",
+            UserName = "billing-parent-2@example.com",
+            Email = "billing-parent-2@example.com",
+            FirstName = "Billing",
+            LastName = "Parent"
+        };
+        Invoice invoice = new Invoice
+        {
+            UserId = user.Id,
+            User = user,
+            Description = "Private lesson fee",
+            Amount = 80m,
+            DueDate = DateTime.Today.AddDays(7),
+            Status = "Pending"
+        };
+        context.Users.Add(user);
+        context.Invoices.Add(invoice);
+        await context.SaveChangesAsync();
+
+        Mock<INotificationService> notifications =
+            new Mock<INotificationService>();
+        notifications.Setup(service => service.SendPaymentConfirmationAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<decimal>()))
+            .Returns(Task.CompletedTask);
+        DirectorController controller = CreateController(
+            context,
+            notifications.Object);
+
+        Assert.NotEqual(0, invoice.Id);
+        await controller.MarkInvoicePaid(invoice.Id);
+        Assert.Equal("Paid", invoice.Status);
+        Assert.Equal(
+            "Invoice marked paid and receipt sent.",
+            controller.TempData["SuccessMessage"]);
+        await controller.MarkInvoicePaid(invoice.Id);
+
+        Assert.Equal("Paid", invoice.Status);
+        Assert.Equal(
+            "This invoice has already been marked paid.",
+            controller.TempData["ErrorMessage"]);
+        notifications.Verify(service => service.SendPaymentConfirmationAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                80m),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task MarkInvoicePaid_RejectsUnsupportedInvoiceState()
+    {
+        using ApplicationDbContext context = TestDbContextFactory.Create();
+        ApplicationUser user = new ApplicationUser
+        {
+            Id = "billing-parent-3",
+            UserName = "billing-parent-3@example.com",
+            Email = "billing-parent-3@example.com",
+            FirstName = "Billing",
+            LastName = "Parent"
+        };
+        Invoice invoice = new Invoice
+        {
+            UserId = user.Id,
+            User = user,
+            Description = "Cancelled fee",
+            Amount = 25m,
+            DueDate = DateTime.Today,
+            Status = "Cancelled"
+        };
+        context.Users.Add(user);
+        context.Invoices.Add(invoice);
+        await context.SaveChangesAsync();
+
+        DirectorController controller = CreateController(context);
+
+        await controller.MarkInvoicePaid(invoice.Id);
+
+        Assert.Equal("Cancelled", invoice.Status);
+        Assert.Equal(
+            "This invoice cannot be marked paid from its current status.",
+            controller.TempData["ErrorMessage"]);
+    }
+
+    private static DirectorController CreateController(
+        ApplicationDbContext context,
+        INotificationService? notificationService = null)
+    {
+        Mock<IUserStore<ApplicationUser>> store =
+            new Mock<IUserStore<ApplicationUser>>();
+        UserManager<ApplicationUser> userManager =
+            new Mock<UserManager<ApplicationUser>>(
+                store.Object,
+                null!, null!, null!, null!, null!, null!, null!, null!)
+            .Object;
+
+        DirectorController controller = new DirectorController(
+            context,
+            userManager,
+            new TuitionCalculatorService(),
+            Mock.Of<IWebHostEnvironment>(),
+            notificationService ?? Mock.Of<INotificationService>());
+        controller.TempData = new TempDataDictionary(
+            new DefaultHttpContext(),
+            Mock.Of<ITempDataProvider>());
+        return controller;
+    }
+}

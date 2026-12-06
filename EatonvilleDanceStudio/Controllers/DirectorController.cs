@@ -108,6 +108,24 @@ public class DirectorController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateInvoice(CreateInvoiceViewModel model)
     {
+        if (model.Amount != decimal.Round(
+            model.Amount,
+            2,
+            MidpointRounding.AwayFromZero))
+        {
+            ModelState.AddModelError(
+                nameof(model.Amount),
+                "Invoice amounts cannot include fractions of a cent.");
+        }
+
+        if (ModelState.IsValid
+            && await userManager.FindByIdAsync(model.UserId) == null)
+        {
+            ModelState.AddModelError(
+                nameof(model.UserId),
+                "The selected user could not be found.");
+        }
+
         if (ModelState.IsValid)
         {
             Invoice newInvoice = new Invoice
@@ -262,6 +280,41 @@ public class DirectorController(
 
         if (invoice != null)
         {
+            if (string.Equals(
+                invoice.Status,
+                "Paid",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["ErrorMessage"] =
+                    "This invoice has already been marked paid.";
+                return RedirectToAction(nameof(ManageUsers));
+            }
+
+            if (!string.Equals(
+                    invoice.Status,
+                    "Pending",
+                    StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(
+                    invoice.Status,
+                    "Overdue",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["ErrorMessage"] =
+                    "This invoice cannot be marked paid from its current status.";
+                return RedirectToAction(nameof(ManageUsers));
+            }
+
+            if (invoice.Amount <= 0m
+                || invoice.Amount != decimal.Round(
+                    invoice.Amount,
+                    2,
+                    MidpointRounding.AwayFromZero))
+            {
+                TempData["ErrorMessage"] =
+                    "This invoice has an invalid amount and cannot be marked paid.";
+                return RedirectToAction(nameof(ManageUsers));
+            }
+
             invoice.Status = "Paid";
             await context.SaveChangesAsync();
 
@@ -273,14 +326,26 @@ public class DirectorController(
             string firstName =
                 parent?.FirstName ?? invoice.User?.FirstName ?? "Parent";
 
-            await notificationService.SendPaymentConfirmationAsync(
-                email,
-                phone,
-                firstName,
-                invoice.Amount);
+            try
+            {
+                await notificationService.SendPaymentConfirmationAsync(
+                    email,
+                    phone,
+                    firstName,
+                    invoice.Amount);
 
-            TempData["SuccessMessage"] =
-                "Invoice marked paid and receipt sent.";
+                TempData["SuccessMessage"] =
+                    "Invoice marked paid and receipt sent.";
+            }
+            catch (Exception)
+            {
+                TempData["SuccessMessage"] =
+                    "Invoice marked paid, but the receipt could not be sent.";
+            }
+        }
+        else
+        {
+            TempData["ErrorMessage"] = "Invoice could not be found.";
         }
 
         return RedirectToAction(nameof(ManageUsers));
@@ -875,11 +940,23 @@ public class DirectorController(
             .ToListAsync();
 
         int invoicesGenerated = 0;
+        DateTime billingDate = DateTime.Now;
+        string tuitionDescription = $"Tuition - {billingDate:MMMM yyyy}";
+        HashSet<string> billedParentIds = (await context.Invoices
+                .Where(invoice => invoice.Description == tuitionDescription)
+                .Select(invoice => invoice.UserId)
+                .ToListAsync())
+            .ToHashSet(StringComparer.Ordinal);
 
         // Loop through each parent and run the engine
         foreach (ParentProfile parent in parents)
         {
             List<Dancer> familyDancers = parent.Dancers.ToList();
+
+            if (billedParentIds.Contains(parent.UserId))
+            {
+                continue;
+            }
 
             decimal monthlyTuition = tuitionService.CalculateMonthlyTuition(
                 parent,
@@ -892,13 +969,14 @@ public class DirectorController(
                 {
                     UserId = parent.UserId, // Links to Identity ApplicationUser
                     Amount = monthlyTuition,
-                    Description = $"Tuition - {DateTime.Now:MMMM yyyy}",
-                    CreatedDate = DateTime.Now,
-                    DueDate = DateTime.Now.AddDays(15), // Gives them 15 days to pay
+                    Description = tuitionDescription,
+                    CreatedDate = billingDate,
+                    DueDate = billingDate.AddDays(15), // Gives them 15 days to pay
                     Status = "Pending"
                 };
 
                 context.Invoices.Add(newInvoice);
+                billedParentIds.Add(parent.UserId);
                 invoicesGenerated++;
             }
         }
@@ -907,7 +985,7 @@ public class DirectorController(
         await context.SaveChangesAsync();
 
         TempData["SuccessMessage"] =
-            $"Generated {invoicesGenerated} invoices for {DateTime.Now:MMMM}.";
+            $"Generated {invoicesGenerated} invoices for {billingDate:MMMM}.";
 
         return RedirectToAction(nameof(ManageUsers));
     }
