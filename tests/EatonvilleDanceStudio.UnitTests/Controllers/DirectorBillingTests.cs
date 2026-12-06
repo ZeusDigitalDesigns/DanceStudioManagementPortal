@@ -5,6 +5,7 @@ using EatonvilleDanceStudio.Data;
 using EatonvilleDanceStudio.Models;
 using EatonvilleDanceStudio.Services;
 using EatonvilleDanceStudio.UnitTests;
+using EatonvilleDanceStudio.ViewModels;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -167,6 +168,49 @@ public class DirectorBillingTests
         Assert.Equal(
             "This invoice cannot be marked paid from its current status.",
             controller.TempData["ErrorMessage"]);
+    }
+
+    [Fact]
+    public async Task CreateInvoice_RejectsFractionsOfACent()
+    {
+        using ApplicationDbContext context = TestDbContextFactory.Create();
+        Mock<IUserStore<ApplicationUser>> store =
+            new Mock<IUserStore<ApplicationUser>>();
+        Mock<UserManager<ApplicationUser>> userManager =
+            new Mock<UserManager<ApplicationUser>>(
+                store.Object,
+                null!, null!, null!, null!, null!, null!, null!, null!);
+        userManager.Setup(manager => manager.Users)
+            .Returns(context.Users);
+
+        DirectorController controller = new DirectorController(
+            context,
+            userManager.Object,
+            new TuitionCalculatorService(),
+            Mock.Of<IWebHostEnvironment>(),
+            Mock.Of<INotificationService>())
+        {
+            TempData = new TempDataDictionary(
+                new DefaultHttpContext(),
+                Mock.Of<ITempDataProvider>())
+        };
+
+        IActionResult result = await controller.CreateInvoice(
+            new CreateInvoiceViewModel
+            {
+                UserId = "billing-parent-4",
+                Description = "Private lesson fee",
+                Amount = 10.001m,
+                DueDate = DateTime.Today.AddDays(7)
+            });
+
+        Assert.IsType<ViewResult>(result);
+        Assert.False(controller.ModelState.IsValid);
+        Assert.Contains(
+            controller.ModelState[nameof(CreateInvoiceViewModel.Amount)]!
+                .Errors,
+            error => error.ErrorMessage.Contains("fractions of a cent"));
+        Assert.Empty(await context.Invoices.ToListAsync());
     }
 
     private static DirectorController CreateController(
