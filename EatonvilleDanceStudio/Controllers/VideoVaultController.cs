@@ -12,154 +12,291 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 
-namespace EatonvilleDanceStudio.Controllers
+namespace EatonvilleDanceStudio.Controllers;
+
+/// <summary>
+/// Manages the Choreography and Rehearsal Video Vault, scoping
+/// practice videos to specific classes for at-home rehearsal.
+/// </summary>
+[Authorize(Roles = "Director,Instructor,Parent,Dancer")]
+public class VideoVaultController(
+    ApplicationDbContext context,
+    IWebHostEnvironment env)
+    : Controller
 {
-    /// <summary>
-    /// Manages the Choreography and Rehearsal Video Vault, scoping
-    /// practice videos to specific classes for at-home rehearsal.
-    /// </summary>
-    [Authorize]
-    public class VideoVaultController(
-        ApplicationDbContext context,
-        IWebHostEnvironment env)
-        : Controller
-    {
-        // GET: /VideoVault?danceClassId=5
-        // Defaults to the first class if none is selected so videos
-        // from different classes never bleed together.
-        [HttpGet]
-        public async Task<IActionResult> Index(int? danceClassId)
+    // Max upload size (500 MB) matching request limits.
+    private const long MaxVideoBytes = 524_288_000;
+
+    // Allowed browser-friendly video file extensions.
+    private static readonly HashSet<string> AllowedExt =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            List<DanceClass> classes = await context.DanceClasses
-                .OrderBy(c => c.ClassName)
-                .ToListAsync();
+            ".mp4",
+            ".webm",
+            ".mov"
+        };
 
-            IQueryable<RehearsalVideo> query = context.RehearsalVideos
-                .Include(v => v.DanceClass)
-                .OrderByDescending(v => v.UpLoadedAt);
+    // Maps safe extensions to HTTP MIME content types.
+    private static readonly Dictionary<string, string> MimeTypes =
+        new Dictionary<string, string>(
+            StringComparer.OrdinalIgnoreCase)
+        {
+            { ".mp4", "video/mp4" },
+            { ".webm", "video/webm" },
+            { ".mov", "video/quicktime" }
+        };
 
-            if (danceClassId.HasValue)
-            {
-                query = query.Where(
-                    v => v.DanceClassId == danceClassId.Value);
-            }
+    // GET: /VideoVault?danceClassId=5
+    // Lists rehearsal videos filtered by class and flags any
+    // local files that are missing on disk.
+    [HttpGet]
+    public async Task<IActionResult> Index(int? danceClassId)
+    {
+        List<DanceClass> classes = await context.DanceClasses
+            .OrderBy(c => c.ClassName)
+            .ToListAsync();
 
-            ViewBag.ClassFilter = new SelectList(
-                classes,
-                "Id",
-                "ClassName",
-                danceClassId);
+        IQueryable<RehearsalVideo> query = context.RehearsalVideos
+            .Include(v => v.DanceClass)
+            .OrderByDescending(v => v.UpLoadedAt);
 
-            List<RehearsalVideo> videos = await query.ToListAsync();
-            return View(videos);
+        if (danceClassId.HasValue)
+        {
+            query = query.Where(
+                v => v.DanceClassId == danceClassId.Value);
         }
 
-        // GET: /VideoVault/Create
-        // Renders the upload form for Directors and Instructors.
-        [HttpGet]
-        [Authorize(Roles = "Director,Instructor")]
-        public async Task<IActionResult> Create()
+        ViewBag.ClassFilter = new SelectList(
+            classes,
+            "Id",
+            "ClassName",
+            danceClassId);
+
+        List<RehearsalVideo> videos = await query.ToListAsync();
+
+        // Track local videos whose physical file is missing.
+        HashSet<int> missingVideoIds = new HashSet<int>();
+        string privateFolder = Path.Combine(
+            env.ContentRootPath,
+            "App_Data",
+            "PrivateVideos");
+
+        foreach (RehearsalVideo item in videos)
         {
-            await PopulateClassesDropdownAsync(null);
-            RehearsalVideoUploadViewModel model =
-                new RehearsalVideoUploadViewModel();
+            if (!item.IsLocalFile)
+            {
+                continue;
+            }
+
+            string fileName = Path.GetFileName(item.VideoUrl);
+            if (string.IsNullOrWhiteSpace(fileName))
+            {
+                missingVideoIds.Add(item.RehearsalVideoId);
+                continue;
+            }
+
+            string filePath = Path.Combine(
+                privateFolder, fileName);
+
+            if (!System.IO.File.Exists(filePath))
+            {
+                missingVideoIds.Add(item.RehearsalVideoId);
+            }
+        }
+
+        ViewBag.MissingVideoIds = missingVideoIds;
+        return View(videos);
+    }
+
+    // GET: /VideoVault/Create
+    // Renders the upload form for Directors and Instructors.
+    [HttpGet]
+    [Authorize(Roles = "Director,Instructor")]
+    public async Task<IActionResult> Create()
+    {
+        await PopulateClassesDropdownAsync(null);
+        RehearsalVideoUploadViewModel model =
+            new RehearsalVideoUploadViewModel();
+        return View(model);
+    }
+
+    /// <summary>
+    /// Validates uploads/links and stores local videos outside
+    /// wwwroot so unauthenticated users cannot access media.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Director,Instructor")]
+    [RequestSizeLimit(MaxVideoBytes)]
+    [RequestFormLimits(
+        MultipartBodyLengthLimit = MaxVideoBytes)]
+    public async Task<IActionResult> Create(
+        RehearsalVideoUploadViewModel model)
+    {
+        bool hasFile = model.VideoFile != null
+            && model.VideoFile.Length > 0;
+        bool hasUrl = !string.IsNullOrWhiteSpace(
+            model.ExternalOrLocalUrl);
+
+        if (!hasFile && !hasUrl)
+        {
+            ModelState.AddModelError(
+                string.Empty,
+                "Upload a video file or provide a link.");
+        }
+
+        if (hasFile && model.VideoFile != null)
+        {
+            string ext = Path.GetExtension(
+                model.VideoFile.FileName);
+
+            if (!AllowedExt.Contains(ext))
+            {
+                ModelState.AddModelError(
+                    nameof(model.VideoFile),
+                    "Only .mp4, .webm, and .mov are allowed.");
+            }
+
+            if (model.VideoFile.Length > MaxVideoBytes)
+            {
+                ModelState.AddModelError(
+                    nameof(model.VideoFile),
+                    "Video exceeds the 500 MB size limit.");
+            }
+        }
+        else if (hasUrl && model.ExternalOrLocalUrl != null)
+        {
+            string rawUrl = model.ExternalOrLocalUrl.Trim();
+            bool validUrl = Uri.TryCreate(
+                    rawUrl, UriKind.Absolute, out Uri? parsed)
+                && (parsed.Scheme == Uri.UriSchemeHttp
+                    || parsed.Scheme == Uri.UriSchemeHttps);
+
+            if (!validUrl)
+            {
+                ModelState.AddModelError(
+                    nameof(model.ExternalOrLocalUrl),
+                    "Enter a valid http:// or https:// URL.");
+            }
+        }
+
+        if (!ModelState.IsValid)
+        {
+            await PopulateClassesDropdownAsync(
+                model.DanceClassId);
             return View(model);
         }
 
-        // POST: /VideoVault/Create
-        // Saves a formatted video file or link scoped to a class.
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Director,Instructor")]
-        [RequestSizeLimit(524_288_000)]
-        [RequestFormLimits(MultipartBodyLengthLimit = 524_288_000)]
-        public async Task<IActionResult> Create(
-            RehearsalVideoUploadViewModel model)
+        string savedPath = string.Empty;
+        bool isLocal = false;
+
+        if (hasFile && model.VideoFile != null)
         {
-            bool hasFile = model.VideoFile != null
-                && model.VideoFile.Length > 0;
-            bool hasUrl = !string.IsNullOrWhiteSpace(
-                model.ExternalOrLocalUrl);
+            string privateFolder = Path.Combine(
+                env.ContentRootPath,
+                "App_Data",
+                "PrivateVideos");
+            Directory.CreateDirectory(privateFolder);
 
-            if (!hasFile && !hasUrl)
+            string ext = Path.GetExtension(
+                model.VideoFile.FileName).ToLowerInvariant();
+            string safeName = Guid.NewGuid().ToString() + ext;
+            string fullPath = Path.Combine(
+                privateFolder, safeName);
+
+            using (FileStream stream = new FileStream(
+                fullPath, FileMode.Create))
             {
-                ModelState.AddModelError(
-                    string.Empty,
-                    "Please upload a video file or provide a link.");
+                await model.VideoFile.CopyToAsync(stream);
             }
 
-            if (!ModelState.IsValid)
-            {
-                await PopulateClassesDropdownAsync(model.DanceClassId);
-                return View(model);
-            }
-
-            string savedVideoPath = string.Empty;
-            bool isLocal = false;
-
-            if (hasFile && model.VideoFile != null)
-            {
-                string uploadsFolder = Path.Combine(
-                    env.WebRootPath,
-                    "videos",
-                    "rehearsals");
-
-                Directory.CreateDirectory(uploadsFolder);
-
-                string safeFileName = Guid.NewGuid().ToString()
-                    + Path.GetExtension(model.VideoFile.FileName);
-
-                string fullPath = Path.Combine(
-                    uploadsFolder,
-                    safeFileName);
-
-                using (FileStream stream = new FileStream(
-                    fullPath,
-                    FileMode.Create))
-                {
-                    await model.VideoFile.CopyToAsync(stream);
-                }
-
-                savedVideoPath = "/videos/rehearsals/" + safeFileName;
-                isLocal = true;
-            }
-            else if (hasUrl && model.ExternalOrLocalUrl != null)
-            {
-                savedVideoPath = model.ExternalOrLocalUrl.Trim();
-                isLocal = savedVideoPath.StartsWith("/videos/");
-            }
-
-            RehearsalVideo newVideo = new RehearsalVideo
-            {
-                Title = model.Title,
-                Description = model.Description,
-                DanceClassId = model.DanceClassId,
-                VideoUrl = savedVideoPath,
-                IsLocalFile = isLocal,
-                UpLoadedAt = DateTime.UtcNow
-            };
-
-            context.RehearsalVideos.Add(newVideo);
-            await context.SaveChangesAsync();
-
-            return RedirectToAction(
-                nameof(Index),
-                new { danceClassId = model.DanceClassId });
+            // Store filename only; Stream resolves the path.
+            savedPath = safeName;
+            isLocal = true;
+        }
+        else if (hasUrl && model.ExternalOrLocalUrl != null)
+        {
+            savedPath = model.ExternalOrLocalUrl.Trim();
+            isLocal = false;
         }
 
-        // Helper to populate the class selection dropdown.
-        private async Task PopulateClassesDropdownAsync(
-            int? selectedClassId)
+        RehearsalVideo newVideo = new RehearsalVideo
         {
-            List<DanceClass> classes = await context.DanceClasses
-                .OrderBy(c => c.ClassName)
-                .ToListAsync();
+            Title = model.Title,
+            Description = model.Description,
+            DanceClassId = model.DanceClassId,
+            VideoUrl = savedPath,
+            IsLocalFile = isLocal,
+            UpLoadedAt = DateTime.UtcNow
+        };
 
-            ViewBag.DanceClasses = new SelectList(
-                classes,
-                "Id",
-                "ClassName",
-                selectedClassId);
+        context.RehearsalVideos.Add(newVideo);
+        await context.SaveChangesAsync();
+
+        return RedirectToAction(
+            nameof(Index),
+            new { danceClassId = model.DanceClassId });
+    }
+
+    // Helper to populate the class selection dropdown.
+    private async Task PopulateClassesDropdownAsync(
+        int? selectedClassId)
+    {
+        List<DanceClass> classes = await context.DanceClasses
+            .OrderBy(c => c.ClassName)
+            .ToListAsync();
+
+        ViewBag.DanceClasses = new SelectList(
+            classes,
+            "Id",
+            "ClassName",
+            selectedClassId);
+    }
+
+    /// <summary>
+    /// Streams a local rehearsal video to authorized members
+    /// with HTTP Range support for desktop and mobile seeking.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> Stream(int id)
+    {
+        RehearsalVideo? video = await context.RehearsalVideos
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                v => v.RehearsalVideoId == id);
+
+        if (video == null || !video.IsLocalFile)
+        {
+            return NotFound();
         }
+
+        // Strip any path segments to prevent path traversal.
+        string fileName = Path.GetFileName(video.VideoUrl);
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            return NotFound();
+        }
+
+        string fullPath = Path.Combine(
+            env.ContentRootPath,
+            "App_Data",
+            "PrivateVideos",
+            fileName);
+
+        if (!System.IO.File.Exists(fullPath))
+        {
+            return NotFound();
+        }
+
+        string ext = Path.GetExtension(fileName);
+        string contentType = MimeTypes.TryGetValue(
+            ext, out string? mapped)
+            ? mapped
+            : "application/octet-stream";
+
+        return PhysicalFile(
+            fullPath,
+            contentType,
+            enableRangeProcessing: true);
     }
 }

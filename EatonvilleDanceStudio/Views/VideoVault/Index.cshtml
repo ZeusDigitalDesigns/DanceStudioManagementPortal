@@ -22,88 +22,148 @@
         }
     </div>
 
-    <!-- Class Filter Form -->
-    <!-- Summary: Class filter form with an All Classes option
-    plus individual class filtering. -->
-    <form method="get" asp-action="Index" class="row g-2 mb-4">
-        <div class="col-auto">
-            <select name="danceClassId"
-                    asp-items="ViewBag.ClassFilter"
-                    class="form-select form-control-dark"
-                    onchange="this.form.submit()">
-                <option value="">-- All Classes --</option>
-            </select>
-        </div>
-        <div class="col-auto">
-            <button type="submit" class="btn btn-neon">
-                Filter by Class
-            </button>
-        </div>
-    </form>
+<!-- Class Filter Form -->
+<!-- Summary: Class filter form with an All Classes option
+plus individual class filtering. -->
+<form method="get" asp-action="Index" class="row g-2 mb-4">
+    <div class="col-auto">
+        <select name="danceClassId"
+                asp-items="ViewBag.ClassFilter"
+                class="form-select form-control-dark"
+                onchange="this.form.submit()">
+            <option value="">-- All Classes --</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-neon">
+            Filter by Class
+        </button>
+    </div>
+</form>
 
-    <!-- Empty State vs. Video Grid -->
-    @if (!Model.Any())
-    {
-        <div class="card card-neon p-5 text-center mt-3">
-            <h4 class="text-neon mb-2">No Rehearsal Videos Yet</h4>
-            <p class="text-light mb-4">
-                There are no practice routines uploaded for this class
-                selection yet.
-            </p>
-            @if (User.IsInRole("Director")
-                || User.IsInRole("Instructor"))
-            {
-                <div>
-                    <a asp-action="Create" class="btn btn-neon px-4">
-                        + Upload First Practice Video
-                    </a>
-                </div>
-            }
-        </div>
-    }
-    else
-    {
-        <div class="row">
-            @foreach (EatonvilleDanceStudio.Models.RehearsalVideo
-                video in Model)
-            {
-                <div class="col-md-6 mb-4">
-                    <div class="card card-neon h-100">
-                        <div class="card-body d-flex flex-column">
-                            <div class="mb-2">
-                                <span class="badge border-neon text-neon">
-                                    @video.DanceClass?.ClassName
-                                </span>
-                            </div>
-                            <h5 class="card-title">@video.Title</h5>
-                            <p class="card-text text-light flex-grow-1">
-                                @video.Description
-                            </p>
+<!-- Empty State vs. Video Grid -->
+@if (!Model.Any())
+{
+    <div class="card card-neon p-5 text-center mt-3">
+        <h4 class="text-neon mb-2">No Rehearsal Videos Yet</h4>
+        <p class="text-light mb-4">
+            There are no practice routines uploaded for this class
+            selection yet.
+        </p>
+        @if (User.IsInRole("Director")
+             || User.IsInRole("Instructor"))
+        {
+            <div>
+                <a asp-action="Create" class="btn btn-neon px-4">
+                    + Upload First Practice Video
+                </a>
+            </div>
+        }
+    </div>
+}
+else
+{
+    @* Pull missing local file IDs once for the grid *@
+    HashSet<int> missingIds =
+        ViewBag.MissingVideoIds as HashSet<int>
+        ?? new HashSet<int>();
 
-                            @if (video.IsLocalFile)
-                            {
-                                <video class="w-100 rounded border-neon"
-                                       controls
-                                       preload="metadata">
-                                    <source src="@video.VideoUrl"
-                                            type="video/mp4" />
-                                    Your browser does not support HTML5
-                                    video.
-                                </video>
-                            }
-                            else
-                            {
-                                <a href="@video.VideoUrl"
-                                   target="_blank"
-                                   rel="noopener noreferrer"
-                                   class="btn btn-outline-neon mt-auto">
-                                    Watch External Practice Video
-                                </a>
-                            }
+    <div class="row g-4">
+        @foreach (EatonvilleDanceStudio.Models.RehearsalVideo
+            video in Model)
+        {
+            bool isMissing = video.IsLocalFile
+                && missingIds.Contains(video.RehearsalVideoId);
+            string streamUrl = Url.Action(
+                    "Stream",
+                    "VideoVault",
+                    new { id = video.RehearsalVideoId })
+                ?? string.Empty;
+            string errId = "vid-err-" + video.RehearsalVideoId;
+
+            <div class="col-md-6 col-lg-4">
+                <div class="card card-neon h-100 p-3">
+                    <h5 class="text-neon mb-1">
+                        @video.Title
+                    </h5>
+
+                    @if (video.DanceClass != null)
+                    {
+                        <span class="badge bg-secondary
+                                     align-self-start mb-2">
+                            @video.DanceClass.ClassName
+                        </span>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(
+                        video.Description))
+                    {
+                        <p class="text-light small mb-3">
+                            @video.Description
+                        </p>
+                    }
+
+                    @* Responsive player with error fallback *@
+                    @if (isMissing)
+                    {
+                        <div class="alert alert-warning mb-0"
+                             role="alert">
+                            This rehearsal video is currently
+                            unavailable. Please check with
+                            your instructor.
                         </div>
-                    </div>
+                    }
+                    else if (video.IsLocalFile)
+                    {
+                        <div class="ratio ratio-16x9 bg-black
+                                    rounded">
+                            <video src="@streamUrl"
+                                   controls
+                                   playsinline
+                                   preload="metadata"
+                                   controlsList="nodownload"
+                                   class="w-100 h-100 rounded"
+                                   onerror="showVideoError('@errId', this)">
+                                Your browser does not support
+                                video playback.
+                            </video>
+                        </div>
+                        <div id="@errId"
+                             class="alert alert-danger mt-2 d-none"
+                             role="alert">
+                            Unable to play this video format
+                            on your device.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="d-grid mt-auto">
+                            <a href="@video.VideoUrl"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="btn btn-outline-info">
+                                Watch External Video
+                            </a>
+                        </div>
+                    }
                 </div>
-            }
-        </div>
-    }
+            </div>
+        }
+    </div>
+}
 </div>
+
+@section Scripts {
+    <script>
+        // Hides broken video box and shows fallback alert.
+        function showVideoError(alertId, videoEl) {
+            const box = document.getElementById(alertId);
+            if (box) {
+                box.classList.remove("d-none");
+            }
+            if (videoEl && videoEl.parentElement) {
+                videoEl.parentElement.classList.add("d-none");
+            }
+        }
+    </script>
+}
