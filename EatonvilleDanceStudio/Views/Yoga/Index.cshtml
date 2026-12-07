@@ -130,26 +130,21 @@
                             </label>
                             <textarea asp-for="Question"
                                       class="form-control"
-                                      rows="4">
-                            </textarea>
+                                      rows="4"></textarea>
                             <span asp-validation-for="Question"
                                   class="text-danger">
                             </span>
                         </div>
 
-                        <div aria-hidden="true"
-                             style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;">
-                            <label for="yoga-website">
-                                Leave this field empty
-                            </label>
-                            <input id="yoga-website"
-                                   name="Honeypot"
-                                   type="text"
+                        @* Hidden honeypot trap for automated spam bots *@
+                        <div class="visually-hidden" aria-hidden="true">
+                            <label asp-for="Honeypot">Leave this field empty</label>
+                            <input asp-for="Honeypot"
                                    tabindex="-1"
                                    autocomplete="off" />
                         </div>
-                        @await Html.PartialAsync("_TurnstileWidget", null)
-
+                        
+                        <partial name="_TurnstileWidget" />
                         <button type="submit" class="btn btn-eds-neon w-100 fw-bold">
                             Send Inquiry
                         </button>

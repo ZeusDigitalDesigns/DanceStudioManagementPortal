@@ -3,32 +3,36 @@ using System.ComponentModel.DataAnnotations;
 namespace EatonvilleDanceStudio.ViewModels;
 
 /// <summary>
-/// Represents the data submitted by a user when making an inquiry about yoga classes or services.
+/// Validates public Evening Yoga inquiry submissions
+/// and holds anti-bot honeypot and Turnstile fields.
 /// </summary>
-/// <remarks>
-/// This view model is intended for collecting contact information and a question from a prospective or current participant.
-/// Validation attributes on the model enforce required fields, length limits, and formatting rules for email and phone values.
-/// </remarks>
 public class YogaInquiryViewModel
 {
-    [Required(ErrorMessage = "Please enter your name")]
-    [StringLength(100)]
+    [Required(ErrorMessage = "Please enter your name.")]
+    [StringLength(100, MinimumLength = 2)]
+    [Display(Name = "Full Name")]
     public string Name { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Please enter your email")]
-    [EmailAddress(ErrorMessage = "Please enter a valid email address")]
+    [Required(ErrorMessage = "Please enter your email.")]
+    [EmailAddress(ErrorMessage = "Enter a valid email.")]
     [StringLength(150)]
+    [Display(Name = "Email Address")]
     public string Email { get; set; } = string.Empty;
 
-    [Phone(ErrorMessage = "Please enter a valid phone number")]
+    [Phone(ErrorMessage = "Enter a valid phone number.")]
     [StringLength(25)]
+    [Display(Name = "Phone Number")]
     public string? Phone { get; set; }
 
-    [Required(ErrorMessage = "Please enter your question")]
-    [StringLength(1000)]
+    [Required(ErrorMessage = "Please enter your question.")]
+    [StringLength(1000, MinimumLength = 10)]
+    [Display(Name = "Question")]
     public string Question { get; set; } = string.Empty;
 
-    public string Honeypot { get; set; } = string.Empty;
+    // Hidden honeypot trap: real visitors leave this empty.
+    [StringLength(100)]
+    public string? Honeypot { get; set; }
 
-    public string TurnstileToken { get; set; } = string.Empty;
+    // Token populated by _TurnstileWidget.cshtml.
+    public string? TurnstileToken { get; set; }
 }

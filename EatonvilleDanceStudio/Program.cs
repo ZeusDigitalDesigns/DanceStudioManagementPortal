@@ -14,6 +14,8 @@ using EatonvilleDanceStudio.Data;
 using EatonvilleDanceStudio.Models;
 using EatonvilleDanceStudio.Settings;
 using EatonvilleDanceStudio.Services;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
@@ -59,6 +61,23 @@ builder.Services.Configure<FormOptions>((FormOptions options) =>
 builder.Services.AddHttpClient();
 builder.Services.AddScoped<EatonvilleDanceStudio.Services.INotificationService,
     EatonvilleDanceStudio.Services.NotificationService>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy("PublicFormPolicy", httpContext =>
+    {
+        string ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+        return RateLimitPartition.GetFixedWindowLimiter(partitionKey: ip, factory: _ =>
+            new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(10),
+                QueueLimit = 0
+            });
+    });
+});
 WebApplication app = builder.Build();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -71,8 +90,8 @@ else
     app.UseHsts();
 }
 app.UseHttpsRedirection();
-app.UseRouting();
 app.UseRateLimiter();
+app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseSession();
