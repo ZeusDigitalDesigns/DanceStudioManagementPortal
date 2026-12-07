@@ -19,88 +19,233 @@ public class InstructorController(
     UserManager<ApplicationUser> userManager)
     : Controller
 {
-    // GET
+    // GET: /Instructor/Dashboard
     /// <summary>
-    /// Displays the instructor's dashboard, including their assigned classes, private lessons,
-    /// today's schedule, upcoming schedule, and recent time logs.
+    /// Displays the instructor's dashboard with schedule, enrollment
+    /// counts, attendance status, dancer safety alerts, private
+    /// lessons, studio messages, and payroll hours.
     /// </summary>
-    /// <returns>Returns the instructor dashboard view populated with relevant data.</returns>
     public async Task<IActionResult> Dashboard()
     {
-        // Identify current logged in Instructor
+        // Identify current logged-in Instructor
         string? userId = userManager.GetUserId(User);
         if (userId == null) return Unauthorized();
 
-        ApplicationUser? instructor = await userManager.FindByIdAsync(userId);
+        ApplicationUser? instructor =
+            await userManager.FindByIdAsync(userId);
         if (instructor == null) return NotFound();
 
-        // Fetch all classes assigned to this Instructor
+        // Fetch assigned classes with enrolled dancers for counts/alerts
         List<DanceClass> assignedClasses = await context.DanceClasses
+            .Include(c => c.Enrollments)
+                .ThenInclude(e => e.Dancer)
             .Where(c => c.InstructorId == userId)
             .ToListAsync();
 
-        string today = DateTime.Today.DayOfWeek.ToString();
+        DayOfWeek todayEnum = DateTime.Today.DayOfWeek;
+        string today = todayEnum.ToString();
 
-        // Fetch upcoming private lesson slots today or in the future
+        List<int> assignedClassIds = assignedClasses
+            .Select(c => c.Id)
+            .ToList();
+
+        // Check which assigned classes already have attendance today
+        List<int> takenClassIds = await context.AttendanceRecords
+            .Where(a => a.Date == DateTime.Today
+                        && a.Enrollment != null
+                        && assignedClassIds.Contains(
+                            a.Enrollment.DanceClassId))
+            .Select(a => a.Enrollment!.DanceClassId)
+            .Distinct()
+            .ToListAsync();
+
+        // Build unique dancer count and medical safety watchlist
+        Dictionary<int, (Dancer Dancer, List<string> Classes)> dancerMap =
+            new Dictionary<int, (Dancer, List<string>)>();
+
+        foreach (DanceClass danceClass in assignedClasses)
+        {
+            foreach (Enrollment enrollment in danceClass.Enrollments)
+            {
+                if (enrollment.Dancer == null) continue;
+
+                int dancerId = enrollment.Dancer.Id;
+                if (!dancerMap.TryGetValue(
+                    dancerId,
+                    out (Dancer Dancer, List<string> Classes) entry))
+                {
+                    entry = (enrollment.Dancer, new List<string>());
+                    dancerMap[dancerId] = entry;
+                }
+
+                if (!entry.Classes.Contains(danceClass.ClassName))
+                {
+                    entry.Classes.Add(danceClass.ClassName);
+                }
+            }
+        }
+
+        List<DancerMedicalAlertItem> medicalAlerts =
+            new List<DancerMedicalAlertItem>();
+
+        foreach ((Dancer dancer, List<string> classList)
+            in dancerMap.Values)
+        {
+            bool hasAlert = dancer.RequiresEpiPen
+                || dancer.CarriesInhaler
+                || !string.IsNullOrWhiteSpace(dancer.Allergies)
+                || !string.IsNullOrWhiteSpace(dancer.MedicalAlerts)
+                || !string.IsNullOrWhiteSpace(dancer.MedicalNotes);
+
+            if (!hasAlert) continue;
+
+            medicalAlerts.Add(new DancerMedicalAlertItem
+            {
+                DancerId = dancer.Id,
+                DancerName = dancer.FullName,
+                ClassNames = string.Join(", ", classList),
+                RequiresEpiPen = dancer.RequiresEpiPen,
+                CarriesInhaler = dancer.CarriesInhaler,
+                Allergies = dancer.Allergies,
+                MedicalAlerts = dancer.MedicalAlerts,
+                MedicalNotes = dancer.MedicalNotes
+            });
+        }
+
+        List<DancerMedicalAlertItem> orderedAlerts = medicalAlerts
+            .OrderByDescending(a => a.RequiresEpiPen)
+            .ThenByDescending(a => a.CarriesInhaler)
+            .ThenBy(a => a.DancerName)
+            .ToList();
+
+        // Fetch upcoming private lesson slots today or later
         List<PrivateLessonBlock> privateLessons = await context
             .PrivateLessonBlocks
-            .Where(p => p.InstructorId == userId && p.Date >= DateTime.Today)
+            .Where(p => p.InstructorId == userId
+                        && p.Date >= DateTime.Today)
             .OrderBy(p => p.Date)
             .ThenBy(p => p.StartTime)
             .ToListAsync();
 
-        // Fetch the instructor's 10 most recent time logs
-        List<InstructorTimeLog> recentLogs = await context.InstructorTimeLogs
+        // Fetch all logs to calculate accurate payroll KPI totals
+        List<InstructorTimeLog> allLogs = await context
+            .InstructorTimeLogs
             .Where(t => t.InstructorId == userId)
             .OrderByDescending(t => t.Date)
-            .Take(10)
             .ToListAsync();
 
-        // Fill the ViewModel buckets
-        InstructorDashboardViewModel viewModel = new InstructorDashboardViewModel
-        {
-            Instructor = instructor,
-            AssignedClasses = assignedClasses,
+        // Fetch 5 most recent studio blasts or direct messages
+        List<StudioMessage> recentMessages = await context.StudioMessages
+            .Include(m => m.Sender)
+            .Where(m => m.ReceiverId == userId || m.ReceiverId == null)
+            .OrderByDescending(m => m.SentAt)
+            .Take(5)
+            .ToListAsync();
 
-            TodaysSchedule = assignedClasses
-                .Where(c => c.DayOfWeek == today)
-                .OrderBy(c => c.StartTime)
-                .ToList(),
+        // Fetch upcoming studio events assigned to this instructor
+        List<StudioEvent> upcomingEvents = await context.StudioEvents
+            .Where(e => e.InstructorId == userId
+                        && e.StartTime >= DateTime.Now)
+            .OrderBy(e => e.StartTime)
+            .Take(5)
+            .ToListAsync();
 
-            UpcomingSchedule = assignedClasses
-                .Where(c => c.DayOfWeek != today)
-                .OrderBy(c => c.DayOfWeek)
-                .ThenBy(c => c.StartTime)
-                .ToList(),
+        // Fetch rehearsal videos for this instructor's assigned classes
+        List<RehearsalVideo> rehearsalVideos = await context
+            .RehearsalVideos
+            .Include(v => v.DanceClass)
+            .Where(v => assignedClassIds.Contains(v.DanceClassId))
+            .OrderByDescending(v => v.UpLoadedAt)
+            .ToListAsync();
 
-            PrivateLessons = privateLessons,
-            RecentTimeLogs = recentLogs
-        };
+
+
+        InstructorDashboardViewModel viewModel =
+            new InstructorDashboardViewModel
+            {
+                Instructor = instructor,
+                AssignedClasses = assignedClasses,
+                TodaysSchedule = assignedClasses
+                    .Where(c => string.Equals(
+                        c.DayOfWeek,
+                        today,
+                        StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(c => c.StartTime)
+                    .ToList(),
+                UpcomingSchedule = assignedClasses
+                    .Where(c => !string.Equals(
+                        c.DayOfWeek,
+                        today,
+                        StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(c => GetDaysUntilDay(
+                        c.DayOfWeek, todayEnum))
+                    .ThenBy(c => c.StartTime)
+                    .ToList(),
+                AttendanceTakenClassIds = new HashSet<int>(takenClassIds),
+                TotalEnrolledDancers = dancerMap.Count,
+                PendingHours = allLogs
+                    .Where(t => !t.IsApproved)
+                    .Sum(t => t.Hours),
+                ApprovedHours = allLogs
+                    .Where(t => t.IsApproved)
+                    .Sum(t => t.Hours),
+                MedicalAlerts = orderedAlerts,
+                RecentMessages = recentMessages,
+                UpcomingEvents = upcomingEvents,
+                RehearsalVideos = rehearsalVideos,
+                PrivateLessons = privateLessons,
+                RecentTimeLogs = allLogs.Take(10).ToList()
+            };
 
         return View(viewModel);
     }
 
+    /// <summary>
+    /// Returns how many days ahead a weekday falls from today so
+    /// upcoming classes sort chronologically instead of A-Z.
+    /// </summary>
+    private static int GetDaysUntilDay(
+        string? dayName,
+        DayOfWeek today)
+    {
+        if (!Enum.TryParse<DayOfWeek>(
+            dayName,
+            ignoreCase: true,
+            out DayOfWeek targetDay))
+        {
+            return 8;
+        }
+
+        int offset = ((int)targetDay - (int)today + 7) % 7;
+        return offset == 0 ? 7 : offset;
+    }
+
     // POST: /Instructor/LogHours
     /// <summary>
-    /// Logs instructor work hours and submits them for approval by the director.
+    /// Logs instructor work hours and submits them for Director review.
     /// </summary>
-    /// <param name="model">The view model containing the hours worked, date, and optional description.</param>
-    /// <returns>Redirects to the dashboard view upon successful submission or if validation errors occur.</returns>
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> LogHours(InstructorDashboardViewModel model)
+    public async Task<IActionResult> LogHours(
+        InstructorDashboardViewModel model)
     {
         string? userId = userManager.GetUserId(User);
         if (userId == null) return Unauthorized();
 
-        if (model.NewLog.Hours > 0 && model.NewLog.Date != default)
+        bool validHours = model.NewLog.Hours >= 0.25m
+                          && model.NewLog.Hours <= 16.0m;
+
+        if (validHours && model.NewLog.Date != default)
         {
             InstructorTimeLog timeLog = new InstructorTimeLog
             {
                 InstructorId = userId,
                 Date = model.NewLog.Date,
                 Hours = model.NewLog.Hours,
-                Description = model.NewLog.Description,
+                Description = string.IsNullOrWhiteSpace(
+                    model.NewLog.Description)
+                    ? null
+                    : model.NewLog.Description.Trim(),
                 IsApproved = false
             };
 
@@ -108,12 +253,12 @@ public class InstructorController(
             await context.SaveChangesAsync();
 
             TempData["SuccessMessage"] =
-                "Hours successfully logged and sent to Director for approval.";
+                "Hours logged and sent to Director for approval.";
         }
         else
         {
             TempData["ErrorMessage"] =
-                "Please enter a valid date and hours worked.";
+                "Enter a valid date and hours between 0.25 and 16.";
         }
 
         return RedirectToAction(nameof(Dashboard));

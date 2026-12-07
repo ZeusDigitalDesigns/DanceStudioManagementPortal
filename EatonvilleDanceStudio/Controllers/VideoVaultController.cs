@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace EatonvilleDanceStudio.Controllers;
 
@@ -298,5 +299,79 @@ public class VideoVaultController(
             fullPath,
             contentType,
             enableRangeProcessing: true);
+    }
+
+    // POST: /VideoVault/Delete/5
+    /// <summary>
+    /// Deletes a rehearsal video record and removes its local file
+    /// from disk when applicable.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Director,Instructor")]
+    public async Task<IActionResult> Delete(
+        int id,
+        bool returnToInstructor = false)
+    {
+        RehearsalVideo? video = await context.RehearsalVideos
+            .Include(v => v.DanceClass)
+            .FirstOrDefaultAsync(v => v.RehearsalVideoId == id);
+
+        if (video == null)
+        {
+            TempData["ErrorMessage"] = "Practice video not found.";
+            return RedirectAfterDelete(returnToInstructor);
+        }
+
+        // Directors can delete any video; instructors only their classes
+        string? currentUserId = User.FindFirstValue(
+            ClaimTypes.NameIdentifier);
+        bool isDirector = User.IsInRole("Director");
+        bool ownsClass = video.DanceClass != null
+            && video.DanceClass.InstructorId == currentUserId;
+
+        if (!isDirector && !ownsClass)
+        {
+            return Forbid();
+        }
+
+        // Remove local video file from App_Data/PrivateVideos if present
+        if (video.IsLocalFile)
+        {
+            string fileName = Path.GetFileName(video.VideoUrl);
+            if (!string.IsNullOrWhiteSpace(fileName))
+            {
+                string fullPath = Path.Combine(
+                    env.ContentRootPath,
+                    "App_Data",
+                    "PrivateVideos",
+                    fileName);
+
+                if (System.IO.File.Exists(fullPath))
+                {
+                    System.IO.File.Delete(fullPath);
+                }
+            }
+        }
+
+        string deletedTitle = video.Title;
+        context.RehearsalVideos.Remove(video);
+        await context.SaveChangesAsync();
+
+        TempData["SuccessMessage"] =
+            $"Deleted practice video \"{deletedTitle}\".";
+
+        return RedirectAfterDelete(returnToInstructor);
+    }
+
+    // Routes back to Instructor Dashboard or Video Vault after delete.
+    private IActionResult RedirectAfterDelete(bool returnToInstructor)
+    {
+        if (returnToInstructor)
+        {
+            return RedirectToAction("Dashboard", "Instructor");
+        }
+
+        return RedirectToAction(nameof(Index));
     }
 }
