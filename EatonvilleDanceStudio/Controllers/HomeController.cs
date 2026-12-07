@@ -25,10 +25,12 @@ namespace EatonvilleDanceStudio.Controllers
 
         public async Task<IActionResult> Index()
         {
+            DateTime today = DateTime.Today;
             List<FundraiserEvent> upcomingEvents = await context
                 .FundraiserEvents
                 .Where(e => e.IsActive && e.EventDate >= DateTime.Today)
                 .OrderBy(e => e.EventDate)
+                .ThenBy(e => e.EventName)
                 .ToListAsync();
 
             return View(upcomingEvents);

@@ -316,7 +316,7 @@
                 </div>
 
                 <!-- Slide 2 -->
-                <div class="carousel-item active eds-gallery-slide">
+                <div class="carousel-item eds-gallery-slide">
                     <img src="/images/studio-gallery/duo-3.png"
                          class="eds-img-pos-lower"
                          alt="Two studio dancers performing a synchronized duo" />
@@ -331,7 +331,7 @@
                 </div>
 
                 <!-- Slide 3 -->
-                <div class="carousel-item active eds-gallery-slide">
+                <div class="carousel-item eds-gallery-slide">
                     <img src="/images/studio-gallery/group-1.png"
                          class="eds-img-pos-lower"
                          alt="Eatonville Dance Studio team group photo" />
@@ -340,14 +340,14 @@
                             EDS Studio Family
                         </h5>
                         <p class="small mb-0 text-white">
-                            Be apart of something greater than ourselves,
+                            Be a part of something greater than ourselves,
                             here we are family!
                         </p>
                     </div>
                 </div>
 
                 <!-- Slide 4 -->
-                <div class="carousel-item active eds-gallery-slide">
+                <div class="carousel-item eds-gallery-slide">
                     <img src="/images/studio-gallery/group-2.png"
                          class="eds-img-pos-upper"
                          alt="Two dancers leaping together on a sandy beach" />
@@ -363,7 +363,7 @@
                 </div>
 
                 <!-- Slide 5 -->
-                <div class="carousel-item active eds-gallery-slide">
+                <div class="carousel-item eds-gallery-slide">
                     <img src="/images/studio-gallery/group-3.png"
                          class="eds-img-pos-lower"
                          alt="Group dance routine on stage with umbrella" />
@@ -379,7 +379,7 @@
                 </div>
 
                 <!-- Slide 6 -->
-                <div class="carousel-item active eds-gallery-slide">
+                <div class="carousel-item eds-gallery-slide">
                     <img src="/images/studio-gallery/group-4.png"
                          class="eds-img-pos-lower"
                          alt="Dance team in an opening formation on stage" />
@@ -395,7 +395,7 @@
                 </div>
 
                 <!-- Slide 7 -->
-                <div class="carousel-item active eds-gallery-slide">
+                <div class="carousel-item eds-gallery-slide">
                     <img src="/images/studio-gallery/group-5.png"
                          alt="Group dancers holding a connected stage pose" />
                     <div class="carousel-caption eds-gallery-caption">
@@ -410,7 +410,7 @@
                 </div>
 
                 <!-- Slide 8 -->
-                <div class="carousel-item active eds-gallery-slide">
+                <div class="carousel-item eds-gallery-slide">
                     <img src="/images/studio-gallery/solo-2.png"
                          class="eds-img-pos-upper"
                          alt="Soloist holding a high leg extension on stage" />
@@ -426,7 +426,7 @@
                 </div>
 
                 <!-- Slide 9 -->
-                <div class="carousel-item active eds-gallery-slide">
+                <div class="carousel-item eds-gallery-slide">
                     <img src="/images/studio-gallery/solo-6.png"
                          alt="Soloist performing a side extension on stage" />
                     <div class="carousel-caption eds-gallery-caption">
@@ -441,7 +441,7 @@
                 </div>
 
                 <!-- Slide 10 -->
-                <div class="carousel-item active eds-gallery-slide">
+                <div class="carousel-item eds-gallery-slide">
                     <img src="/images/studio-gallery/solo-7.png"
                          alt="Soloist mid-leap across the stage" />
                     <div class="carousel-caption eds-gallery-caption">
@@ -475,22 +475,21 @@
     </section>
 
 
-<!-- Summary: Public Family, Grandparent & Community Fundraiser Bulletin -->
-<!-- Summary: Public Family, Grandparent & Community Fundraiser Bulletin -->
+<!-- Summary: Public Family, Grandparent & Community Fundraiser Bulletin and null guard-->
 <div id="community-events" class="eds-community-board mb-5">
     <div class="d-flex flex-wrap justify-content-between
                 align-items-center mb-4 gap-3">
         <div>
             <span class="badge rounded-pill mb-2"
                   style="background-color: #ff10f0; color: #fff;">
-                PUBLIC COMMUNITY CALENDAR 
+                PUBLIC COMMUNITY CALENDAR
             </span>
             <h3 class="fw-bold text-white mb-1">
                 Family Events, Bake Sales &amp; Fundraisers
             </h3>
             <p class="text-light opacity-75 mb-0">
-                Grandparents, neighbors, and friends—come cheer on our
-                dancers and support their road to Nationals!
+                Grandparents, neighbors, and friends—come cheer
+                on our dancers and support their road to Nationals!
             </p>
         </div>
 
@@ -507,35 +506,55 @@
     <div class="row g-3">
         @if (Model != null && Model.Any())
         {
-            @foreach (EatonvilleDanceStudio.Models.FundraiserEvent ev in Model)
+            @foreach (
+                EatonvilleDanceStudio.Models.FundraiserEvent ev
+                in Model)
             {
                 <div class="col-lg-6">
                     <div class="eds-event-item">
                         <div class="eds-date-pill">
                             <span class="eds-date-month">
-                                @ev.EventDate.ToString("MMM").ToUpper()
+                                @ev.EventDate
+                                    .ToString("MMM")
+                                    .ToUpper()
                             </span>
                             <span class="eds-date-day">
                                 @ev.EventDate.ToString("dd")
                             </span>
                         </div>
                         <div class="flex-grow-1">
-                            <div class="d-flex justify-content-between align-items-start">
+                            <div class="d-flex
+                                        justify-content-between
+                                        align-items-start gap-2">
                                 <h5 class="fw-bold text-white mb-1">
                                     @ev.EventName
                                 </h5>
-                                <span class="badge"
-                                      style="background-color: #ff10f0;">
-                                    @ev.CategoryBadge
-                                </span>
+                                @if (!string.IsNullOrWhiteSpace(
+                                    ev.CategoryBadge))
+                                {
+                                    <span class="badge"
+                                          style="background-color:
+                                                 #ff10f0;">
+                                        @ev.CategoryBadge
+                                    </span>
+                                }
                             </div>
-                            <p class="text-light opacity-75 small mb-1">
-                                @ev.Description
-                            </p>
-                            <span class="small fw-semibold"
-                                  style="color: #ff10f0;">
-                                @ev.TimeAndLocation
-                            </span>
+                            @if (!string.IsNullOrWhiteSpace(
+                                ev.Description))
+                            {
+                                <p class="text-light opacity-75
+                                          small mb-1">
+                                    @ev.Description
+                                </p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(
+                                ev.TimeAndLocation))
+                            {
+                                <span class="small fw-semibold"
+                                      style="color: #ff10f0;">
+                                    @ev.TimeAndLocation
+                                </span>
+                            }
                         </div>
                     </div>
                 </div>
@@ -545,8 +564,8 @@
         {
             <div class="col-12">
                 <p class="text-light opacity-75 mb-0">
-                    New studio fundraisers, bake sales, and showcases will
-                    be posted here soon!
+                    New studio fundraisers, bake sales, and
+                    showcases will be posted here soon!
                 </p>
             </div>
         }
@@ -720,7 +739,7 @@
                                        autocomplete="off" />
                             </div>
                             <div class="col-12">
-                                @await Html.PartialAsync("_TurnstileWidget", null)
+                                <partial name="_TurnstileWidget" />
                             </div>
                             <div class="col-12">
                                 <button type="submit"
