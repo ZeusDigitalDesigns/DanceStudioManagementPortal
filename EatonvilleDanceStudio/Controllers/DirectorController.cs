@@ -1357,7 +1357,7 @@ public class DirectorController(
         TempData["SuccessMessage"] = $"{dancer.FullName} Welcome to the Competition Team!";
         return RedirectToAction(nameof(DancerRoster));
     }
-    
+
     /// <summary>
     /// Loads instructors, class assignments, and payroll hour totals
     /// into a ManageInstructorsViewModel for the Director hub.
@@ -1483,7 +1483,7 @@ public class DirectorController(
 
         return View(viewModel);
     }
-    
+
     // POST: /Director/AddInstructor
     /// <summary>
     /// Creates a new user account and assigns the Instructor role.
@@ -1638,7 +1638,7 @@ public class DirectorController(
 
         return RedirectToAction(nameof(ManageInstructors));
     }
-    
+
     // POST: /Director/AssignClassToInstructor
     /// <summary>
     /// Assigns or unassigns an instructor on a specific dance class.
