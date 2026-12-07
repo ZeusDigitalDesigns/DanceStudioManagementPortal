@@ -260,6 +260,50 @@ public class DirectorController(
         return View(viewModel);
     }
 
+    // POST: /Director/ToggleCostumePaymentStatus
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleCostumePaymentStatus(
+        int id, string costumeFilter = "all")
+    {
+        CostumeOrder? order = await context.CostumeOrders.FindAsync(id);
+
+        if (order == null)
+        {
+            return NotFound();
+        }
+
+        if (string.Equals(
+                order.PaymentStatus,
+                "Paid",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            order.PaymentStatus = "Unpaid";
+        }
+        else if (string.Equals(
+                     order.PaymentStatus,
+                     "Unpaid",
+                     StringComparison.OrdinalIgnoreCase))
+        {
+            order.PaymentStatus = "Paid";
+        }
+        else
+        {
+            TempData["ErrorMessage"] =
+                "This costume order has an unsupported payment status.";
+            return RedirectToAction(
+                nameof(ManageUsers), new { costumeFilter });
+        }
+
+        await context.SaveChangesAsync();
+
+        TempData["SuccessMessage"] =
+            $"{order.CostumeName} payment status updated to " +
+            $"{order.PaymentStatus}.";
+
+        return RedirectToAction(nameof(ManageUsers), new { costumeFilter });
+    }
+
     // POST: /Director/MarkInvoicePaid
     /// <summary>
     /// Marks the specified invoice as paid, saves the updated status, and sends a payment confirmation notification.

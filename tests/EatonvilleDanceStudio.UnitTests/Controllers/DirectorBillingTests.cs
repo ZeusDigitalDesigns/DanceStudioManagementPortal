@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using System.Threading.Tasks;
 using EatonvilleDanceStudio.Controllers;
 using EatonvilleDanceStudio.Data;
@@ -6,6 +7,7 @@ using EatonvilleDanceStudio.Models;
 using EatonvilleDanceStudio.Services;
 using EatonvilleDanceStudio.UnitTests;
 using EatonvilleDanceStudio.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -19,6 +21,84 @@ namespace EatonvilleDanceStudio.Tests;
 
 public class DirectorBillingTests
 {
+    [Theory]
+    [InlineData("Paid", "Unpaid")]
+    [InlineData("Unpaid", "Paid")]
+    public async Task ToggleCostumePaymentStatus_PersistsStatusChange(
+        string currentStatus, string expectedStatus)
+    {
+        using ApplicationDbContext context = TestDbContextFactory.Create();
+        CostumeOrder order = new CostumeOrder
+        {
+            DancerId = 1,
+            DanceClassId = 1,
+            CostumeName = "Jazz Costume",
+            PaymentStatus = currentStatus
+        };
+        context.CostumeOrders.Add(order);
+        await context.SaveChangesAsync();
+
+        DirectorController controller = CreateController(context);
+
+        IActionResult result = await controller.ToggleCostumePaymentStatus(
+            order.Id,
+            "unpaid");
+
+        RedirectToActionResult redirect =
+            Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(DirectorController.ManageUsers),
+            redirect.ActionName);
+        Assert.Equal("unpaid", redirect.RouteValues?["costumeFilter"]);
+
+        context.ChangeTracker.Clear();
+        CostumeOrder? updated = await context.CostumeOrders.FindAsync(order.Id);
+        Assert.NotNull(updated);
+        Assert.Equal(expectedStatus, updated.PaymentStatus);
+    }
+
+    [Fact]
+    public async Task ToggleCostumePaymentStatus_RejectsUnsupportedStatus()
+    {
+        using ApplicationDbContext context = TestDbContextFactory.Create();
+        CostumeOrder order = new CostumeOrder
+        {
+            DancerId = 1,
+            DanceClassId = 1,
+            CostumeName = "Jazz Costume",
+            PaymentStatus = "Pending"
+        };
+        context.CostumeOrders.Add(order);
+        await context.SaveChangesAsync();
+
+        DirectorController controller = CreateController(context);
+
+        IActionResult result = await controller.ToggleCostumePaymentStatus(
+            order.Id);
+
+        Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(
+            "This costume order has an unsupported payment status.",
+            controller.TempData["ErrorMessage"]);
+
+        context.ChangeTracker.Clear();
+        CostumeOrder? unchanged = await context.CostumeOrders.FindAsync(order.Id);
+        Assert.NotNull(unchanged);
+        Assert.Equal("Pending", unchanged.PaymentStatus);
+    }
+
+    [Fact]
+    public void ToggleCostumePaymentStatus_RequiresDirectorAuthorizationAndAntiForgery()
+    {
+        AuthorizeAttribute? authorization = typeof(DirectorController)
+            .GetCustomAttribute<AuthorizeAttribute>();
+        Assert.Equal("Director", authorization?.Roles);
+
+        MethodInfo? action = typeof(DirectorController).GetMethod(
+            nameof(DirectorController.ToggleCostumePaymentStatus));
+        Assert.NotNull(action);
+        Assert.NotNull(action?.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>());
+    }
+
     [Fact]
     public async Task RunMonthlyBilling_DoesNotCreateDuplicateTuitionInvoices()
     {
