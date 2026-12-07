@@ -2,6 +2,7 @@ using System;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -79,6 +80,12 @@ builder.Services.AddRateLimiter(options =>
     });
 });
 WebApplication app = builder.Build();
+RequestLocalizationOptions localizationOptions =
+    new RequestLocalizationOptions()
+        .SetDefaultCulture("en-US")
+        .AddSupportedCultures("en-US")
+        .AddSupportedUICultures("en-US");
+app.UseRequestLocalization(localizationOptions);
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
