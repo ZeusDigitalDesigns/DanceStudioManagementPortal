@@ -479,8 +479,9 @@
                                                 </div>
                                             </td>
                                             <td>
-                                                <span class="badge border-neon
-                                                             text-light">
+                                                <span class="badge @(order.PaymentStatus == "Paid"
+                                                    ? "bg-success text-white"
+                                                    : "bg-danger text-white")">
                                                     @order.PaymentStatus
                                                 </span>
                                             </td>

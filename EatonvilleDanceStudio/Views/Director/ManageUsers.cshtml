@@ -303,6 +303,7 @@
                             <th class="text-neon">Payment</th>
                             <th class="text-neon">Order Status</th>
                             <th class="text-neon">Binding Agreement</th>
+                            <th class="text-neon">Payment Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -376,13 +377,34 @@
                                             </span>
                                         }
                                     </td>
+                                    <td>
+                                        <form asp-controller="Director"
+                                              asp-action="ToggleCostumePaymentStatus"
+                                              method="post">
+                                            <input type="hidden"
+                                                   name="id"
+                                                   value="@order.Id" />
+                                            <input type="hidden"
+                                                   name="costumeFilter"
+                                                   value="@Model.CostumeFilter" />
+                                            <button type="submit"
+                                                    class="btn btn-sm @(
+                                                        order.PaymentStatus == "Paid"
+                                                            ? "btn-outline-danger"
+                                                            : "btn-outline-success")">
+                                                @(order.PaymentStatus == "Paid"
+                                                    ? "Mark Unpaid"
+                                                    : "Mark Paid")
+                                            </button>
+                                        </form>
+                                    </td>
                                 </tr>
                             }
                         }
                         else
                         {
                             <tr>
-                                <td colspan="7"
+                                <td colspan="8"
                                     class="text-center text-muted py-3">
                                     No costume orders match the selected filter.
                                 </td>
