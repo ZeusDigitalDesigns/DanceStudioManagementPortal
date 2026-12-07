@@ -364,8 +364,8 @@
                                             @if (order.ConfirmedAt.HasValue)
                                             {
                                                 <div class="small text-muted">
-                                                    @order.ConfirmedAt.Value
-                                                        .ToString("MMM dd")
+                                                    @(order.ConfirmedAt.Value
+                                                        .ToString("MMM dd"))
                                                 </div>
                                             }
                                         }
@@ -426,11 +426,6 @@
                                 Run Automated Billing
                                 (@DateTime.Now.ToString("MMM yyyy"))
                             </button>
-                            <small class="text-neon d-block"
-                                   style="font-size: 0.75rem;">
-                                Generates invoices based on active enrollments
-                                &amp; studio discount rules.
-                            </small>
                         </form>
                     </div>
                 </div>

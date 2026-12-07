@@ -174,8 +174,8 @@
                                         {
                                             <tr class="border-secondary">
                                                 <td class="text-muted small">
-                                                    @charge.TransactionDate
-                                                        .ToShortDateString()
+                                                    @(charge.TransactionDate
+                                                        .ToShortDateString())
                                                 </td>
                                                 <td>@charge.Description</td>
                                                 <td class="text-end">
@@ -228,8 +228,8 @@
                                         {
                                             <tr class="border-secondary">
                                                 <td class="text-light small">
-                                                    @payment.TransactionDate
-                                                        .ToShortDateString()
+                                                    @(payment.TransactionDate
+                                                        .ToShortDateString())
                                                 </td>
                                                 <td>@payment.Description</td>
                                                 <td class="text-end
