@@ -28,14 +28,19 @@ Built and engineered by **Zac Kimball**
 ## Key Capabilities & Engineering Highlights
 
 ### Role-Based Portals & Operational Workflows
-* **Director:** Approve pending parent accounts, create classes and
-  studio events, manage invoices and monthly billing, review
-  instructor time logs and export payroll CSVs, manage costume orders
-  and dancer rosters, distribute fundraiser credits, and send direct
-  messages or studio-wide blasts.
-* **Instructor:** View daily and upcoming teaching schedules, open
-  private lesson slots, record attendance, post class announcements, and
-  manage studio inbox messages.
+* **Director:** Approve pending parent accounts, manage instructors (add or
+  safely deactivate staff, assign dance classes, and log or approve payroll
+  hours), create classes and studio events, manage invoices and monthly
+  billing, review time logs and export payroll CSVs, manage costume orders
+  (including Paid/Unpaid payment toggles) and dancer rosters, distribute
+  fundraiser credits, manage rehearsal videos, and send direct messages or
+  studio-wide blasts.
+* **Instructor:** View chronological daily and weekly teaching schedules with
+  enrollment counts and live attendance status, monitor dancer medical and
+  safety alerts (EpiPen, inhaler, and allergy flags), log payroll hours for
+  Director approval, open and track private lesson slots, record attendance,
+  post class announcements, upload or delete practice videos in the Video
+  Vault, and view assigned studio events and studio blasts.
 * **Parent (Family Hub):** Manage linked dancers, sign seasonal
   waivers, maintain medical and allergy alerts, track enrollments and
   balances, pay via Stripe Checkout, update costume statuses, and reply
