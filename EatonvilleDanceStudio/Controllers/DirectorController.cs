@@ -1357,5 +1357,434 @@ public class DirectorController(
         TempData["SuccessMessage"] = $"{dancer.FullName} Welcome to the Competition Team!";
         return RedirectToAction(nameof(DancerRoster));
     }
+
+    /// <summary>
+    /// Loads instructors, class assignments, and payroll hour totals
+    /// into a ManageInstructorsViewModel for the Director hub.
+    /// </summary>
+    private async Task<ManageInstructorsViewModel>
+        BuildManageInstructorsViewModelAsync(
+            InstructorInputModel? newInstructor = null,
+            LogInstructorHoursInputModel? newTimeLog = null)
+    {
+        // Fetch all users in the Instructor role
+        IList<ApplicationUser> instructors =
+            await userManager.GetUsersInRoleAsync("Instructor");
+
+        List<ApplicationUser> orderedInstructors = instructors
+            .OrderBy(i => i.LastName)
+            .ThenBy(i => i.FirstName)
+            .ToList();
+
+        // Fetch all dance classes with their assigned instructors
+        List<DanceClass> allClasses = await context.DanceClasses
+            .Include(c => c.Instructor)
+            .OrderBy(c => c.ClassName)
+            .ToListAsync();
+
+        // Fetch all logged instructor hours for payroll summaries
+        List<InstructorTimeLog> allLogs =
+            await context.InstructorTimeLogs.ToListAsync();
+
+        List<ClassAssignmentItem> classItems = allClasses
+            .Select(c => new ClassAssignmentItem
+            {
+                ClassId = c.Id,
+                ClassName = c.ClassName,
+                ScheduleText = FormatClassSchedule(c),
+                InstructorId = c.InstructorId,
+                InstructorName = c.Instructor != null
+                    ? $"{c.Instructor.FirstName} {c.Instructor.LastName}"
+                    : "Unassigned"
+            })
+            .ToList();
+
+        List<InstructorSummaryItem> summaries =
+            new List<InstructorSummaryItem>();
+
+        foreach (ApplicationUser inst in orderedInstructors)
+        {
+            List<InstructorTimeLog> instLogs = allLogs
+                .Where(t => t.InstructorId == inst.Id)
+                .ToList();
+
+            List<ClassAssignmentItem> instClasses = classItems
+                .Where(c => c.InstructorId == inst.Id)
+                .ToList();
+
+            summaries.Add(new InstructorSummaryItem
+            {
+                InstructorId = inst.Id,
+                FullName = $"{inst.FirstName} {inst.LastName}",
+                Email = inst.Email ?? string.Empty,
+                PhoneNumber = inst.PhoneNumber,
+                PendingHours = instLogs
+                    .Where(t => !t.IsApproved)
+                    .Sum(t => t.Hours),
+                ApprovedHours = instLogs
+                    .Where(t => t.IsApproved)
+                    .Sum(t => t.Hours),
+                TimeLogCount = instLogs.Count,
+                AssignedClasses = instClasses
+            });
+        }
+
+        List<SelectListItem> instructorOptions = orderedInstructors
+            .Select(i => new SelectListItem
+            {
+                Value = i.Id,
+                Text = $"{i.FirstName} {i.LastName}"
+            })
+            .ToList();
+
+        return new ManageInstructorsViewModel
+        {
+            Instructors = summaries,
+            AllClasses = classItems,
+            InstructorOptions = instructorOptions,
+            TotalPendingHours = summaries.Sum(s => s.PendingHours),
+            TotalApprovedHours = summaries.Sum(s => s.ApprovedHours),
+            UnassignedClassCount = classItems
+                .Count(c => string.IsNullOrEmpty(c.InstructorId)),
+            NewInstructor = newInstructor ?? new InstructorInputModel(),
+            NewTimeLog = newTimeLog ?? new LogInstructorHoursInputModel()
+        };
+    }
+
+    /// <summary>
+    /// Formats a DanceClass day and TimeSpan window for display.
+    /// </summary>
+    private static string FormatClassSchedule(DanceClass danceClass)
+    {
+        string day = string.IsNullOrWhiteSpace(danceClass.DayOfWeek)
+            ? "TBD"
+            : danceClass.DayOfWeek;
+
+        string start = DateTime.Today
+            .Add(danceClass.StartTime)
+            .ToString("h:mm tt");
+
+        string end = DateTime.Today
+            .Add(danceClass.EndTime)
+            .ToString("h:mm tt");
+
+        return $"{day} {start} - {end}";
+    }
+
+    // GET: /Director/ManageInstructors
+    /// <summary>
+    /// Displays the Director's Manage Instructors hub view.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> ManageInstructors()
+    {
+        ManageInstructorsViewModel viewModel =
+            await BuildManageInstructorsViewModelAsync();
+
+        return View(viewModel);
+    }
+
+    // POST: /Director/AddInstructor
+    /// <summary>
+    /// Creates a new user account and assigns the Instructor role.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddInstructor(
+        [Bind(Prefix = "NewInstructor")] InstructorInputModel input)
+    {
+        if (!ModelState.IsValid)
+        {
+            ManageInstructorsViewModel invalidVm =
+                await BuildManageInstructorsViewModelAsync(
+                    newInstructor: input);
+
+            return View("ManageInstructors", invalidVm);
+        }
+
+        string trimmedEmail = input.Email.Trim();
+        ApplicationUser? existingUser =
+            await userManager.FindByEmailAsync(trimmedEmail);
+
+        if (existingUser != null)
+        {
+            ModelState.AddModelError(
+                "NewInstructor.Email",
+                "An account with that email already exists.");
+
+            ManageInstructorsViewModel dupVm =
+                await BuildManageInstructorsViewModelAsync(
+                    newInstructor: input);
+
+            return View("ManageInstructors", dupVm);
+        }
+
+        ApplicationUser newUser = new ApplicationUser
+        {
+            UserName = trimmedEmail,
+            Email = trimmedEmail,
+            FirstName = input.FirstName.Trim(),
+            LastName = input.LastName.Trim(),
+            PhoneNumber = string.IsNullOrWhiteSpace(input.PhoneNumber)
+                ? null
+                : input.PhoneNumber.Trim(),
+            EmailConfirmed = true,
+            AccountStatus = "Approved"
+        };
+
+        IdentityResult createResult =
+            await userManager.CreateAsync(newUser, input.TemporaryPassword);
+
+        if (!createResult.Succeeded)
+        {
+            foreach (IdentityError error in createResult.Errors)
+            {
+                ModelState.AddModelError(
+                    "NewInstructor.TemporaryPassword",
+                    error.Description);
+            }
+
+            ManageInstructorsViewModel failedVm =
+                await BuildManageInstructorsViewModelAsync(
+                    newInstructor: input);
+
+            return View("ManageInstructors", failedVm);
+        }
+
+        await userManager.AddToRoleAsync(newUser, "Instructor");
+
+        TempData["SuccessMessage"] =
+            $"Added instructor {newUser.FirstName} {newUser.LastName}.";
+
+        return RedirectToAction(nameof(ManageInstructors));
+    }
+
+    // POST: /Director/RemoveInstructor
+    /// <summary>
+    /// Unassigns an instructor's classes and deletes or deactivates
+    /// the account without breaking historical payroll records.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemoveInstructor(string instructorId)
+    {
+        ApplicationUser? instructor =
+            await userManager.FindByIdAsync(instructorId);
+
+        if (instructor == null)
+        {
+            TempData["ErrorMessage"] = "Instructor account not found.";
+            return RedirectToAction(nameof(ManageInstructors));
+        }
+
+        // Unassign any dance classes currently linked to this instructor
+        List<DanceClass> assignedClasses = await context.DanceClasses
+            .Where(c => c.InstructorId == instructorId)
+            .ToListAsync();
+
+        foreach (DanceClass danceClass in assignedClasses)
+        {
+            danceClass.InstructorId = null;
+        }
+
+        await context.SaveChangesAsync();
+
+        // Remove the Instructor role first
+        await userManager.RemoveFromRoleAsync(instructor, "Instructor");
+
+        bool hasTimeLogs = await context.InstructorTimeLogs
+            .AnyAsync(t => t.InstructorId == instructorId);
+
+        IList<string> remainingRoles =
+            await userManager.GetRolesAsync(instructor);
+
+        string fullName = $"{instructor.FirstName} {instructor.LastName}";
+
+        // Hard delete only when there is no payroll history or other role
+        if (!hasTimeLogs && remainingRoles.Count == 0)
+        {
+            try
+            {
+                IdentityResult deleteResult =
+                    await userManager.DeleteAsync(instructor);
+
+                if (deleteResult.Succeeded)
+                {
+                    TempData["SuccessMessage"] =
+                        $"Deleted instructor {fullName} and unassigned " +
+                        $"{assignedClasses.Count} class(es).";
+
+                    return RedirectToAction(nameof(ManageInstructors));
+                }
+            }
+            catch (DbUpdateException)
+            {
+                // Fall back to deactivation if another table references it
+            }
+        }
+
+        // Deactivate standalone accounts while preserving payroll history
+        if (remainingRoles.Count == 0)
+        {
+            instructor.AccountStatus = "Inactive";
+            instructor.LockoutEnabled = true;
+            instructor.LockoutEnd = DateTimeOffset.MaxValue;
+            await userManager.UpdateAsync(instructor);
+        }
+
+        TempData["SuccessMessage"] =
+            $"Removed Instructor access for {fullName} and preserved " +
+            "historical records.";
+
+        return RedirectToAction(nameof(ManageInstructors));
+    }
+
+    // POST: /Director/AssignClassToInstructor
+    /// <summary>
+    /// Assigns or unassigns an instructor on a specific dance class.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AssignClassToInstructor(
+        int classId,
+        string? instructorId)
+    {
+        DanceClass? danceClass =
+            await context.DanceClasses.FindAsync(classId);
+
+        if (danceClass == null)
+        {
+            TempData["ErrorMessage"] = "Dance class not found.";
+            return RedirectToAction(nameof(ManageInstructors));
+        }
+
+        if (string.IsNullOrWhiteSpace(instructorId))
+        {
+            danceClass.InstructorId = null;
+            await context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] =
+                $"Unassigned instructor from {danceClass.ClassName}.";
+
+            return RedirectToAction(nameof(ManageInstructors));
+        }
+
+        ApplicationUser? instructor =
+            await userManager.FindByIdAsync(instructorId);
+
+        bool isInstructor = instructor != null &&
+            await userManager.IsInRoleAsync(instructor, "Instructor");
+
+        if (!isInstructor || instructor == null)
+        {
+            TempData["ErrorMessage"] =
+                "Selected user is not an active instructor.";
+
+            return RedirectToAction(nameof(ManageInstructors));
+        }
+
+        danceClass.InstructorId = instructor.Id;
+        await context.SaveChangesAsync();
+
+        TempData["SuccessMessage"] =
+            $"Assigned {instructor.FirstName} {instructor.LastName} " +
+            $"to {danceClass.ClassName}.";
+
+        return RedirectToAction(nameof(ManageInstructors));
+    }
+
+    // POST: /Director/LogInstructorHours
+    /// <summary>
+    /// Records a new payroll time log entry for an instructor.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> LogInstructorHours(
+        [Bind(Prefix = "NewTimeLog")] LogInstructorHoursInputModel input)
+    {
+        if (!ModelState.IsValid)
+        {
+            ManageInstructorsViewModel invalidVm =
+                await BuildManageInstructorsViewModelAsync(
+                    newTimeLog: input);
+
+            return View("ManageInstructors", invalidVm);
+        }
+
+        ApplicationUser? instructor =
+            await userManager.FindByIdAsync(input.InstructorId);
+
+        bool isInstructor = instructor != null &&
+            await userManager.IsInRoleAsync(instructor, "Instructor");
+
+        if (!isInstructor || instructor == null)
+        {
+            ModelState.AddModelError(
+                "NewTimeLog.InstructorId",
+                "Please choose a valid instructor.");
+
+            ManageInstructorsViewModel invalidVm =
+                await BuildManageInstructorsViewModelAsync(
+                    newTimeLog: input);
+
+            return View("ManageInstructors", invalidVm);
+        }
+
+        InstructorTimeLog timeLog = new InstructorTimeLog
+        {
+            InstructorId = instructor.Id,
+            Date = input.Date,
+            Hours = input.Hours,
+            Description = string.IsNullOrWhiteSpace(input.Description)
+                ? null
+                : input.Description.Trim(),
+            IsApproved = input.IsApproved
+        };
+
+        context.InstructorTimeLogs.Add(timeLog);
+        await context.SaveChangesAsync();
+
+        TempData["SuccessMessage"] =
+            $"Logged {timeLog.Hours:0.##} hr(s) for " +
+            $"{instructor.FirstName} {instructor.LastName}.";
+
+        return RedirectToAction(nameof(ManageInstructors));
+    }
+
+    // POST: /Director/ApproveInstructorHours
+    /// <summary>
+    /// Marks all pending payroll time logs for an instructor as approved.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ApproveInstructorHours(
+        string instructorId)
+    {
+        List<InstructorTimeLog> pendingLogs = await context
+            .InstructorTimeLogs
+            .Where(t => t.InstructorId == instructorId && !t.IsApproved)
+            .ToListAsync();
+
+        if (pendingLogs.Count == 0)
+        {
+            TempData["ErrorMessage"] =
+                "No pending payroll hours found for that instructor.";
+
+            return RedirectToAction(nameof(ManageInstructors));
+        }
+
+        foreach (InstructorTimeLog log in pendingLogs)
+        {
+            log.IsApproved = true;
+        }
+
+        await context.SaveChangesAsync();
+
+        decimal approvedTotal = pendingLogs.Sum(t => t.Hours);
+        TempData["SuccessMessage"] =
+            $"Approved {approvedTotal:0.##} pending payroll hour(s).";
+
+        return RedirectToAction(nameof(ManageInstructors));
+    }
 }
 

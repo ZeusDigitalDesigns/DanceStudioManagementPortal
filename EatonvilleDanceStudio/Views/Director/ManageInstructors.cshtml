@@ -1,0 +1,502 @@
+@using EatonvilleDanceStudio.ViewModels
+@model ManageInstructorsViewModel
+
+@{
+    ViewData["Title"] = "Manage Instructors";
+}
+
+<div class="container mt-4 mb-5">
+    <!-- Page Header & Quick Navigation -->
+    <div class="row align-items-center mb-4">
+        <div class="col">
+            <h2 class="text-neon mb-0">Manage Instructors</h2>
+            <small class="text-muted">
+                Staff roster, class assignments, and payroll hours
+            </small>
+        </div>
+        <div class="col-auto d-flex gap-2">
+            <a asp-action="PayrollReview"
+               class="btn btn-outline-neon">
+                <i class="bi bi-clock-history me-1"></i>
+                Full Payroll Review
+            </a>
+            <a asp-action="ManageUsers"
+               class="btn btn-outline-secondary">
+                &larr; Back to Dashboard
+            </a>
+        </div>
+    </div>
+
+    <hr class="border-neon mb-4" />
+
+    <!-- Status Alerts -->
+    @if (TempData["SuccessMessage"] is string successMsg)
+    {
+        <div class="alert alert-success alert-dismissible fade show"
+             role="alert">
+            @successMsg
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] is string errorMsg)
+    {
+        <div class="alert alert-danger alert-dismissible fade show"
+             role="alert">
+            @errorMsg
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- KPI Summary Strip -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card card-dark border-neon h-100">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase">
+                        Active Instructors
+                    </div>
+                    <div class="fs-2 fw-bold text-neon">
+                        @Model.Instructors.Count
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card card-dark border-neon h-100">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase">
+                        Unassigned Classes
+                    </div>
+                    <div class="fs-2 fw-bold text-light">
+                        @Model.UnassignedClassCount
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card card-dark border-neon h-100">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase">
+                        Payroll Hours (Pending / Approved)
+                    </div>
+                    <div class="fs-4 fw-bold text-light mt-1">
+                        <span class="text-warning">
+                            @Model.TotalPendingHours.ToString("0.##")h
+                        </span>
+                        <span class="text-muted">/</span>
+                        <span class="text-success">
+                            @Model.TotalApprovedHours.ToString("0.##")h
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Section 1: Instructor Roster & Payroll Summary -->
+    <div class="card card-dark mb-4">
+        <div class="card-header border-bottom border-secondary">
+            <h5 class="text-neon mb-0">
+                <i class="bi bi-people-fill me-2"></i>
+                Instructor Roster &amp; Payroll Summary
+            </h5>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Instructors.Count == 0)
+            {
+                <p class="text-muted p-4 mb-0">
+                    No active instructors yet. Add one below.
+                </p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover
+                                  align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Instructor</th>
+                            <th>Assigned Classes</th>
+                            <th>Payroll Hours</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (InstructorSummaryItem inst
+                                  in Model.Instructors)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">
+                                        @inst.FullName
+                                    </div>
+                                    <div class="small text-muted">
+                                        @inst.Email
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(
+                                             inst.PhoneNumber))
+                                    {
+                                        <div class="small text-muted">
+                                            @inst.PhoneNumber
+                                        </div>
+                                    }
+                                </td>
+                                <td>
+                                    @if (inst.AssignedClasses.Count == 0)
+                                    {
+                                        <span class="badge bg-secondary">
+                                            None Assigned
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        @foreach (ClassAssignmentItem cls
+                                                  in inst.AssignedClasses)
+                                        {
+                                            <span class="badge bg-dark
+                                                         border
+                                                         border-neon
+                                                         me-1 mb-1">
+                                                @cls.ClassName
+                                            </span>
+                                        }
+                                    }
+                                </td>
+                                <td>
+                                    <div class="small">
+                                        Pending:
+                                        <span class="text-warning fw-bold">
+                                            @inst.PendingHours.ToString(
+                                                "0.##")h
+                                        </span>
+                                    </div>
+                                    <div class="small">
+                                        Approved:
+                                        <span class="text-success fw-bold">
+                                            @inst.ApprovedHours.ToString(
+                                                "0.##")h
+                                        </span>
+                                    </div>
+                                    <div class="small text-muted">
+                                        Total:
+                                        @inst.TotalHours.ToString("0.##")h
+                                    </div>
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-inline-flex gap-2">
+                                        @if (inst.PendingHours > 0)
+                                        {
+                                            <form
+                                                asp-action="ApproveInstructorHours"
+                                                method="post">
+                                                <input type="hidden"
+                                                       name="instructorId"
+                                                       value="@inst.InstructorId" />
+                                                <button type="submit"
+                                                        class="btn btn-sm
+                                                               btn-outline-success">
+                                                    Approve Hours
+                                                </button>
+                                            </form>
+                                        }
+                                        <form asp-action="RemoveInstructor"
+                                              method="post"
+                                              onsubmit="return confirm(
+                                                'Remove this instructor? ' +
+                                                'Assigned classes will be ' +
+                                                'unassigned.');">
+                                            <input type="hidden"
+                                                   name="instructorId"
+                                                   value="@inst.InstructorId" />
+                                            <button type="submit"
+                                                    class="btn btn-sm
+                                                           btn-outline-danger">
+                                                Remove
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+    
+    <!-- Section 2: Dance Class Assignments -->
+    <div class="card card-dark mb-4">
+        <div class="card-header border-bottom border-secondary">
+            <h5 class="text-neon mb-0">
+                <i class="bi bi-calendar-check me-2"></i>
+                Dance Class Assignments
+            </h5>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.AllClasses.Count == 0)
+            {
+                <p class="text-muted p-4 mb-0">
+                    No dance classes found.
+                </p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover
+                                  align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Class</th>
+                            <th>Schedule</th>
+                            <th>Current Instructor</th>
+                            <th>Assign Instructor</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (ClassAssignmentItem item
+                                  in Model.AllClasses)
+                        {
+                            <tr>
+                                <td class="fw-semibold">
+                                    @item.ClassName
+                                </td>
+                                <td class="small text-muted">
+                                    @item.ScheduleText
+                                </td>
+                                <td>
+                                    @if (string.IsNullOrEmpty(
+                                             item.InstructorId))
+                                    {
+                                        <span class="badge bg-warning
+                                                     text-dark">
+                                            Unassigned
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span>@item.InstructorName</span>
+                                    }
+                                </td>
+                                <td>
+                                    <form
+                                        asp-action="AssignClassToInstructor"
+                                        method="post"
+                                        class="d-flex gap-2">
+                                        <input type="hidden"
+                                               name="classId"
+                                               value="@item.ClassId" />
+                                        <select name="instructorId"
+                                                class="form-select
+                                                       form-select-sm
+                                                       bg-dark text-light
+                                                       border-secondary">
+                                            <option value="">
+                                                -- Unassigned --
+                                            </option>
+                                            @foreach (SelectListItem opt
+                                                      in Model.InstructorOptions)
+                                            {
+                                                bool isSelected =
+                                                    opt.Value ==
+                                                    item.InstructorId;
+
+                                                <option value="@opt.Value"
+                                                        selected="@isSelected">
+                                                    @opt.Text
+                                                </option>
+                                            }
+                                        </select>
+                                        <button type="submit"
+                                                class="btn btn-sm
+                                                       btn-neon">
+                                            Save
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+    
+    <!-- Section 3: Add Instructor & Log Payroll Hours -->
+    <div class="row g-4">
+        <!-- Add New Instructor Card -->
+        <div class="col-lg-6">
+            <div class="card card-dark border-neon h-100">
+                <div class="card-header border-bottom border-secondary">
+                    <h5 class="text-neon mb-0">
+                        <i class="bi bi-person-plus-fill me-2"></i>
+                        Add New Instructor
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="AddInstructor" method="post">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="NewInstructor.FirstName"
+                                       class="form-label text-muted">
+                                </label>
+                                <input asp-for="NewInstructor.FirstName"
+                                       class="form-control
+                                              form-control-dark" />
+                                <span asp-validation-for="NewInstructor.FirstName"
+                                      class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="NewInstructor.LastName"
+                                       class="form-label text-muted">
+                                </label>
+                                <input asp-for="NewInstructor.LastName"
+                                       class="form-control
+                                              form-control-dark" />
+                                <span asp-validation-for="NewInstructor.LastName"
+                                      class="text-danger small"></span>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="NewInstructor.Email"
+                                       class="form-label text-muted">
+                                </label>
+                                <input asp-for="NewInstructor.Email"
+                                       class="form-control
+                                              form-control-dark" />
+                                <span asp-validation-for="NewInstructor.Email"
+                                      class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="NewInstructor.PhoneNumber"
+                                       class="form-label text-muted">
+                                </label>
+                                <input asp-for="NewInstructor.PhoneNumber"
+                                       class="form-control
+                                              form-control-dark" />
+                                <span
+                                    asp-validation-for="NewInstructor.PhoneNumber"
+                                    class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label
+                                    asp-for="NewInstructor.TemporaryPassword"
+                                    class="form-label text-muted">
+                                </label>
+                                <input
+                                    asp-for="NewInstructor.TemporaryPassword"
+                                    class="form-control
+                                           form-control-dark" />
+                                <span
+                                    asp-validation-for="NewInstructor.TemporaryPassword"
+                                    class="text-danger small"></span>
+                            </div>
+                            <div class="col-12 mt-3">
+                                <button type="submit"
+                                        class="btn btn-neon w-100">
+                                    Create Instructor Account
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Log Payroll Hours Card -->
+        <div class="col-lg-6">
+            <div class="card card-dark border-neon h-100">
+                <div class="card-header border-bottom border-secondary">
+                    <h5 class="text-neon mb-0">
+                        <i class="bi bi-stopwatch me-2"></i>
+                        Log Instructor Payroll Hours
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="LogInstructorHours" method="post">
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label asp-for="NewTimeLog.InstructorId"
+                                       class="form-label text-muted">
+                                </label>
+                                <select asp-for="NewTimeLog.InstructorId"
+                                        asp-items="Model.InstructorOptions"
+                                        class="form-select bg-dark
+                                               text-light border-secondary">
+                                    <option value="">
+                                        -- Select Instructor --
+                                    </option>
+                                </select>
+                                <span
+                                    asp-validation-for="NewTimeLog.InstructorId"
+                                    class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="NewTimeLog.Date"
+                                       class="form-label text-muted">
+                                </label>
+                                <input asp-for="NewTimeLog.Date"
+                                       class="form-control
+                                              form-control-dark" />
+                                <span asp-validation-for="NewTimeLog.Date"
+                                      class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="NewTimeLog.Hours"
+                                       class="form-label text-muted">
+                                </label>
+                                <input asp-for="NewTimeLog.Hours"
+                                       type="number"
+                                       step="0.25"
+                                       min="0.25"
+                                       max="16"
+                                       class="form-control
+                                              form-control-dark" />
+                                <span asp-validation-for="NewTimeLog.Hours"
+                                      class="text-danger small"></span>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="NewTimeLog.Description"
+                                       class="form-label text-muted">
+                                </label>
+                                <input asp-for="NewTimeLog.Description"
+                                       class="form-control
+                                              form-control-dark"
+                                       placeholder="e.g. Ballet class sub" />
+                                <span
+                                    asp-validation-for="NewTimeLog.Description"
+                                    class="text-danger small"></span>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input asp-for="NewTimeLog.IsApproved"
+                                           class="form-check-input" />
+                                    <label asp-for="NewTimeLog.IsApproved"
+                                           class="form-check-label
+                                                  text-light">
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-12 mt-2">
+                                <button type="submit"
+                                        class="btn btn-neon w-100">
+                                    Save Payroll Hours
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
