@@ -4,6 +4,7 @@
     selected class filter.
 *@
 @model IEnumerable<EatonvilleDanceStudio.Models.RehearsalVideo>
+@using System.Security.Claims
 
 @{
     ViewData["Title"] = "Choreography & Rehearsal Video Vault";
@@ -21,8 +22,31 @@
             </a>
         }
     </div>
+    
+    @if (TempData["SuccessMessage"] is string successMsg)
+    {
+        <div class="alert alert-success alert-dismissible fade show"
+             role="alert">
+            @successMsg
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] is string errorMsg)
+    {
+        <div class="alert alert-danger alert-dismissible fade show"
+             role="alert">
+            @errorMsg
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close"></button>
+        </div>
+    }
 
-<!-- Class Filter Form -->
+    <!-- Class Filter Form -->
 <!-- Summary: Class filter form with an All Classes option
 plus individual class filtering. -->
 <form method="get" asp-action="Index" class="row g-2 mb-4">
@@ -68,6 +92,11 @@ else
         ViewBag.MissingVideoIds as HashSet<int>
         ?? new HashSet<int>();
 
+    string? currentUserId =
+        User.FindFirstValue(ClaimTypes.NameIdentifier);
+    bool isDirector = User.IsInRole("Director");
+    bool isInstructor = User.IsInRole("Instructor");
+    
     <div class="row g-4">
         @foreach (EatonvilleDanceStudio.Models.RehearsalVideo
             video in Model)
@@ -81,6 +110,12 @@ else
                 ?? string.Empty;
             string errId = "vid-err-" + video.RehearsalVideoId;
 
+            bool canDelete = isDirector
+                             || (isInstructor
+                                 && video.DanceClass != null
+                                 && video.DanceClass.InstructorId
+                                 == currentUserId);
+            
             <div class="col-md-6 col-lg-4">
                 <div class="card card-neon h-100 p-3">
                     <h5 class="text-neon mb-1">
@@ -144,6 +179,25 @@ else
                                class="btn btn-outline-info">
                                 Watch External Video
                             </a>
+                        </div>
+                    }
+                    @if (canDelete)
+                    {
+                        <div class="mt-3 pt-2 border-top
+                                    border-secondary text-end">
+                            <form asp-action="Delete"
+                                  method="post"
+                                  onsubmit="return confirm(
+                                    'Delete this practice video?');">
+                                <input type="hidden"
+                                       name="id"
+                                       value="@video.RehearsalVideoId" />
+                                <button type="submit"
+                                        class="btn btn-sm
+                                               btn-outline-danger">
+                                    Delete Video
+                                </button>
+                            </form>
                         </div>
                     }
                 </div>
