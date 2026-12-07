@@ -142,7 +142,7 @@ _TeamCity*
 .axoCover/*
 !.axoCover/settings.json
 
-# Coverlet is a free, cross platform Code Coverage Tool
+# Coverlet is a free, cross-platform Code Coverage Tool
 coverage*.json
 coverage*.xml
 coverage*.info
@@ -182,7 +182,7 @@ publish/
 # Publish Web Output
 *.[Pp]ublish.xml
 *.azurePubxml
-# Note: Comment the next line if you want to checkin your web deploy settings,
+# Note: Comment the next line if you want to check in your web deploy settings,
 # but database connection strings (with potential passwords) will be unencrypted
 *.pubxml
 *.publishproj
@@ -350,14 +350,38 @@ ASALocalRun/
 # Local History for Visual Studio
 .localhistory/
 
-# BeatPulse healthcheck temp database
+# BeatPulse health check temp database
 healthchecksdb
 
 # Backup folder for Package Reference Convert tool in Visual Studio 2017
 MigrationBackup/
 
-# Ionide (cross platform F# VS Code tools) working folder
+# Ionide (cross-platform F# VS Code tools) working folder
 .ionide/
 
 # Fody - auto-generated XML schema
-FodyWeavers.xsdEatonvilleDanceStudio/App_Data/PrivateVideos/
+# Fody - auto-generated XML schema
+FodyWeavers.xsd
+
+# macOS Finder metadata
+.DS_Store
+**/.DS_Store
+._*
+.AppleDouble
+.LSOverride
+
+# JetBrains Rider local workspace settings
+.idea/
+
+# Local private video uploads (never commit to Git)
+EatonvilleDanceStudio/App_Data/PrivateVideos/
+
+# Local environment and secret overrides
+appsettings.Local.json
+.env
+.env.*
+
+# Local SQLite database files
+*.db
+*.db-shm
+*.db-wal
